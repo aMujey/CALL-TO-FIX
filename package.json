@@ -1,0 +1,13 @@
+{
+  "name": "call-to-fix",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "build": "pnpm -r build",
+    "dev:api": "pnpm --filter @ctf/api dev",
+    "dev:web": "pnpm --filter @ctf/web dev",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "engines": { "node": ">=22" }
+}
