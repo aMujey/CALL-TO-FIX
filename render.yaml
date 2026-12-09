@@ -1,0 +1,38 @@
+# Free test website for CALL TO FIX on Render (https://render.com/docs/blueprint-spec).
+# One web service runs both the API and the website; data is test data only.
+databases:
+  - name: calltofix-test-db
+    plan: free
+    databaseName: calltofix
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: calltofix-test
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: >-
+      npx -y pnpm@10.28.0 install --frozen-lockfile &&
+      npx -y pnpm@10.28.0 --filter @ctf/api exec prisma generate &&
+      npx -y pnpm@10.28.0 -r build
+    startCommand: ./deploy/render-start.sh
+    healthCheckPath: /api/v1/public/business
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: calltofix-test-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: API_INTERNAL_URL
+        value: http://127.0.0.1:4000
+      - key: DISABLE_SCHEDULER
+        value: "true"
+      # You choose this password when you create the blueprint. It is used for all three demo logins.
+      - key: DEMO_PASSWORD
+        sync: false
