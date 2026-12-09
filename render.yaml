@@ -3,6 +3,8 @@
 databases:
   - name: calltofix-test-db
     plan: free
+    # Must match the web service region: the internal database address only works within one region.
+    region: singapore
     databaseName: calltofix
     postgresMajorVersion: "16"
 
