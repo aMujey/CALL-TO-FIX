@@ -5,9 +5,9 @@ Non-critical decisions taken so development can continue. All are configurable i
 | # | Topic | Default | Where to change |
 |---|---|---|---|
 | A1 | Currency | MVR (Maldivian Rufiyaa), 2 decimals; USD enabled as secondary currency | Settings → Business |
-| A2 | Tax | One tax "GST" at **8%**, applied to labour and parts, prices entered tax-exclusive. **Please confirm the rate and whether CALL TO FIX is GST-registered.** | Settings → Tax |
+| A2 | Tax | CALL TO FIX is GST-registered (confirmed 2026-12-09). One tax "GST" at 8%, applied to labour and parts, prices entered tax-exclusive. Add the tax registration number in Settings so it prints on invoices. | Settings → Tax |
 | A3 | Time zone | Indian/Maldives (UTC+5) | Settings → Business |
-| A4 | Working hours | Sat–Thu 08:00–17:00, Friday closed (Maldivian weekend is Fri/Sat; adjust if you open on Saturday) | Settings → Working hours |
+| A4 | Working hours | Sat–Thu 08:30–17:00, Friday closed (confirmed 2026-12-09) | Settings → Working hours |
 | A5 | Slot granularity | 30 minutes | Settings → Booking |
 | A6 | On-site travel buffer | 30 minutes before and after on-site appointments; overridable per island | Settings → Booking |
 | A7 | Max daily workload | 8 jobs per technician per day | Technician profile |

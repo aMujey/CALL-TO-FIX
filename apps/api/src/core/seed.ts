@@ -226,12 +226,12 @@ export async function seedReferenceData(prisma: PrismaClient, slug = 'call-to-fi
     });
   }
 
-  // Working hours: Sat–Thu 08:00–17:00, Friday closed.
+  // Working hours: Sat–Thu 08:30–17:00 (confirmed by owner 2026-12-09), Friday closed.
   for (let weekday = 0; weekday < 7; weekday++) {
     await prisma.workingHours.upsert({
       where: { businessId_weekday: { businessId, weekday } },
       update: {},
-      create: { businessId, weekday, opensAt: '08:00', closesAt: '17:00', isClosed: weekday === 5 },
+      create: { businessId, weekday, opensAt: '08:30', closesAt: '17:00', isClosed: weekday === 5 },
     });
   }
 
@@ -273,7 +273,7 @@ export async function seedReferenceData(prisma: PrismaClient, slug = 'call-to-fi
     'warranty.defaultLabourDays': 30,
     'warranty.defaultPartsDays': 90,
     'invoice.dueDays': 7,
-    'business.operatingHoursText': 'Saturday – Thursday, 8:00 AM – 5:00 PM',
+    'business.operatingHoursText': 'Saturday – Thursday, 8:30 AM – 5:00 PM',
     'website.testimonialsEnabled': true,
   };
   for (const [key, value] of Object.entries(settings)) {
