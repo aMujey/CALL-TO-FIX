@@ -8,10 +8,10 @@ import { BookingService } from '../booking/booking.service.js';
 import { ServiceRequestsService } from './service-requests.service.js';
 
 const listSchema = paginationSchema.extend({
-  status: z.string().max(40).optional(),
+  status: z.string().max(300).optional(),
   customerId: z.string().uuid().optional(),
   equipmentId: z.string().uuid().optional(),
-  active: z.coerce.boolean().optional(),
+  active: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
 });
 const cancelSchema = z.object({ reason: z.string().trim().max(500).optional().default('') });
 const respondSchema = z.object({ accept: z.boolean(), comment: z.string().trim().max(500).optional().default('') });

@@ -157,7 +157,7 @@ export class ServiceRequestsService {
   async list(user: RequestUser, q: { page: number; pageSize: number; q?: string; status?: string; customerId?: string; equipmentId?: string; active?: boolean }) {
     const where: Prisma.ServiceRequestWhereInput = {
       ...this.scope(user),
-      ...(q.status ? { status: q.status as SRS } : {}),
+      ...(q.status ? { status: { in: q.status.split(',') as SRS[] } } : {}),
       ...(q.active ? { status: { notIn: ['REJECTED', 'CANCELLED', 'CONVERTED'] } } : {}),
       ...(q.customerId && user.kind === 'STAFF' ? { customerId: q.customerId } : {}),
       ...(q.equipmentId ? { equipmentId: q.equipmentId } : {}),

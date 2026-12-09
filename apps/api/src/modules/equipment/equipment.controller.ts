@@ -14,7 +14,7 @@ const createSchema = equipmentSchema.extend({
 const listSchema = paginationSchema.extend({
   customerId: z.string().uuid().optional(),
   categoryId: z.string().uuid().optional(),
-  includeArchived: z.coerce.boolean().optional(),
+  includeArchived: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
 });
 
 @Controller('equipment')

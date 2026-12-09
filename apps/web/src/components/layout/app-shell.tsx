@@ -81,7 +81,7 @@ function NotificationBell() {
   );
 }
 
-export function AppShell({ nav, title, children, mobileTabs }: { nav: NavItem[]; title: string; children: ReactNode; mobileTabs?: NavItem[] }) {
+export function AppShell({ nav, title, children, mobileTabs, wide }: { nav: NavItem[]; title: string; children: ReactNode; mobileTabs?: NavItem[]; wide?: boolean }) {
   const path = usePathname();
   const { me, logout } = useAuth();
   const [open, setOpen] = useState(false);
@@ -156,7 +156,7 @@ export function AppShell({ nav, title, children, mobileTabs }: { nav: NavItem[];
           </div>
         </header>
         <main className={cn('flex-1 px-4 py-6 sm:px-6 lg:px-8', mobileTabs && 'pb-24 lg:pb-6')}>
-          <div className="mx-auto max-w-6xl">{children}</div>
+          <div className={cn('mx-auto', wide ? 'max-w-[90rem]' : 'max-w-6xl')}>{children}</div>
         </main>
         {mobileTabs && (
           <nav className="fixed inset-x-0 bottom-0 z-30 grid border-t border-slate-200 bg-white lg:hidden" style={{ gridTemplateColumns: `repeat(${mobileTabs.length}, minmax(0, 1fr))` }} aria-label="Quick navigation">
