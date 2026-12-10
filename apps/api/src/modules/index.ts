@@ -10,10 +10,14 @@ import { CustomersModule } from './customers/customers.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { JobCardsModule } from './job-cards/job-cards.module.js';
 import { SettingsModule } from './settings/settings.module.js';
+import { InventoryModule } from './inventory/inventory.module.js';
+import { BillingModule } from './billing/billing.module.js';
+import { AftercareModule } from './aftercare/aftercare.module.js';
 import { StaffModule } from './staff/staff.module.js';
 import { ServiceRequestsModule } from './service-requests/service-requests.module.js';
 
 export const FEATURE_MODULES = [
   HealthModule, AuthModule, NotificationsModule, PublicModule, PortalModule, FilesModule,
   BookingModule, EquipmentModule, ServiceRequestsModule, CustomersModule, StaffModule, JobCardsModule, SettingsModule, DashboardModule,
+  InventoryModule, BillingModule, AftercareModule,
 ];

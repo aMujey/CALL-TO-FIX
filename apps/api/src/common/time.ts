@@ -71,3 +71,12 @@ export const minutes = (n: number) => n * 60_000;
 export function formatZoned(date: Date, tz: string): string {
   return new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(date);
 }
+
+/** Calendar months later; the day is clamped to the end of shorter months (31 Jan + 1 → 28/29 Feb). */
+export function addMonths(dateStr: string, n: number): string {
+  const [y, m, d] = dateStr.split('-').map(Number) as [number, number, number];
+  const target = new Date(Date.UTC(y, m - 1 + n, 1));
+  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(d, last));
+  return target.toISOString().slice(0, 10);
+}
