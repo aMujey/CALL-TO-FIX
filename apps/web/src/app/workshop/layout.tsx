@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart3, CalendarDays, ClipboardList, FileText, Gauge, Inbox, Settings, ShieldCheck, Users, Wrench } from 'lucide-react';
+import { BarChart3, Boxes, CalendarClock, CalendarDays, ClipboardList, FileText, Gauge, Inbox, Receipt, Settings, ShieldCheck, ShieldPlus, Users, Wallet, Wrench } from 'lucide-react';
 import { Suspense, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { PermissionKey } from '@ctf/shared';
@@ -14,6 +14,11 @@ const NAV: (NavItem & { perm: PermissionKey })[] = [
   { href: '/workshop/calendar', label: 'Calendar', icon: CalendarDays, perm: 'appointments.read' },
   { href: '/workshop/jobs', label: 'Job cards', icon: ClipboardList, perm: 'jobs.read' },
   { href: '/workshop/quotations', label: 'Quotations', icon: FileText, perm: 'quotations.read' },
+  { href: '/workshop/invoices', label: 'Invoices', icon: Receipt, perm: 'invoices.read' },
+  { href: '/workshop/payments', label: 'Payments', icon: Wallet, perm: 'payments.record' },
+  { href: '/workshop/inventory', label: 'Inventory', icon: Boxes, perm: 'inventory.read' },
+  { href: '/workshop/warranties', label: 'Warranties', icon: ShieldPlus, perm: 'warranties.manage' },
+  { href: '/workshop/maintenance', label: 'Maintenance', icon: CalendarClock, perm: 'maintenance.manage' },
   { href: '/workshop/customers', label: 'Customers', icon: Users, perm: 'customers.read' },
   { href: '/workshop/technicians', label: 'Technicians', icon: Wrench, perm: 'technicians.manage' },
   { href: '/workshop/staff', label: 'Staff & roles', icon: ShieldCheck, perm: 'users.manage' },
@@ -26,7 +31,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   const nav = NAV.filter((n) => can(n.perm));
   if (me.technicianId) nav.push({ href: '/technician', label: 'My technician jobs', icon: BarChart3, perm: 'jobs.work' });
   const router = useRouter();
-  const onlyTechnician = nav.length <= 1 && !!me.technicianId;
+  // Technicians can look up stock, but that alone does not make the workshop their home.
+  const onlyTechnician = nav.filter((n) => n.href !== '/workshop/inventory').length <= 1 && !!me.technicianId;
   useEffect(() => {
     if (onlyTechnician) router.replace('/technician');
   }, [onlyTechnician, router]);

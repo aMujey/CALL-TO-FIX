@@ -62,6 +62,22 @@ export default function MyJobPage() {
               </ul>
             </Card>
           )}
+          {!!job.invoices.length && (
+            <Card>
+              <CardHeader title="Invoice" />
+              <ul className="divide-y divide-slate-100">
+                {job.invoices.map((i) => <li key={i.id}><Link href={`/portal/invoices/${i.id}`} className="flex items-center justify-between px-5 py-3 hover:bg-slate-50"><span className="text-sm font-medium">{i.number}</span><span className="flex items-center gap-3 text-sm">{money(i.total, i.currency)} <StatusBadge status={i.paymentStatus} /></span></Link></li>)}
+              </ul>
+            </Card>
+          )}
+          {!!job.warranties.length && (
+            <Card>
+              <CardHeader title="Warranty" />
+              <ul className="divide-y divide-slate-100">
+                {job.warranties.map((w) => <li key={w.id} className="px-5 py-3 text-sm"><div className="flex justify-between"><span className="font-medium">{w.type === 'LABOUR' ? 'Workmanship' : w.type === 'PART' ? 'Parts' : 'Package'} warranty until {date(w.endsOn)}</span><StatusBadge status={w.status} /></div><div className="text-xs text-slate-500">{w.coveredComponents}</div></li>)}
+              </ul>
+            </Card>
+          )}
           {job.workPerformed && <Card><CardHeader title="Work performed" /><p className="whitespace-pre-line p-5 text-sm">{job.workPerformed}</p></Card>}
           <Card>
             <CardHeader title="Updates" />

@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays, ClipboardList, Gauge, Hammer, History, PlusCircle, User, Wrench } from 'lucide-react';
+import { CalendarDays, ClipboardList, Gauge, Hammer, History, PlusCircle, Receipt, ShieldCheck, User, Wrench } from 'lucide-react';
 import { AppShell, type NavItem } from '@/components/layout/app-shell';
 import { Suspense } from 'react';
 import { Spinner } from '@/components/ui';
@@ -12,6 +12,8 @@ const NAV: NavItem[] = [
   { href: '/portal/request', label: 'Request Service', icon: PlusCircle },
   { href: '/portal/requests', label: 'My Bookings', icon: CalendarDays },
   { href: '/portal/jobs', label: 'My Repairs', icon: Hammer },
+  { href: '/portal/invoices', label: 'Invoices', icon: Receipt },
+  { href: '/portal/warranties', label: 'Warranty & Maintenance', icon: ShieldCheck },
   { href: '/portal/history', label: 'Service History', icon: History },
   { href: '/portal/profile', label: 'My Profile', icon: User },
 ];

@@ -42,7 +42,7 @@ export default function WorkshopDashboard() {
         <StatCard label="Awaiting customer approval" value={c.awaitingApproval} icon={<Clock className="size-5" />} href="/workshop/jobs?status=AWAITING_CUSTOMER_APPROVAL" tone="accent" />
         <StatCard label="Awaiting spare parts" value={c.awaitingParts} icon={<Package className="size-5" />} href="/workshop/jobs?status=AWAITING_SPARE_PARTS" tone="slate" hint={c.lowStock ? `${c.lowStock} items low on stock` : undefined} />
         <StatCard label="Quality check pending" value={c.qualityCheck} icon={<AlertTriangle className="size-5" />} href="/workshop/jobs?status=QUALITY_CHECK" tone="slate" />
-        <StatCard label="Outstanding invoices" value={money(data.money.outstanding, data.currency)} icon={<Wallet className="size-5" />} hint={`${c.unpaidInvoices} unpaid · ${money(data.money.collectedThisMonth, data.currency)} collected this month`} tone="slate" />
+        <StatCard label="Outstanding invoices" value={money(data.money.outstanding, data.currency)} icon={<Wallet className="size-5" />} href={can('invoices.read') ? '/workshop/invoices' : undefined} hint={`${c.unpaidInvoices} unpaid · ${money(data.money.collectedThisMonth, data.currency)} collected this month`} tone="slate" />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">

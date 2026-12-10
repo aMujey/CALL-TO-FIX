@@ -103,6 +103,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
+      if (status === 429) {
+        return res.status(429).json({ statusCode: 429, message: 'Too many attempts. Please wait a minute and try again.' });
+      }
       const body = exception.getResponse();
       const payload = typeof body === 'string' ? { message: body } : body;
       return res.status(status).json({ statusCode: status, ...(payload as object) });

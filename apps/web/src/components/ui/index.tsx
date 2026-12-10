@@ -161,6 +161,16 @@ const STATUS_TONES: Record<string, string> = {
   DRAFT: 'bg-slate-100 text-slate-600 ring-slate-200',
   ACTIVE: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
   EXPIRED: 'bg-slate-100 text-slate-600 ring-slate-200',
+  ISSUED: 'bg-brand-50 text-brand-700 ring-brand-200',
+  VOID: 'bg-red-50 text-red-700 ring-red-200',
+  VALID: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  REVERSED: 'bg-red-50 text-red-700 ring-red-200',
+  ORDERED: 'bg-sky-50 text-sky-700 ring-sky-200',
+  PARTIALLY_RECEIVED: 'bg-amber-50 text-amber-700 ring-amber-200',
+  RECEIVED: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  FLAGGED: 'bg-amber-50 text-amber-700 ring-amber-200',
+  PAUSED: 'bg-slate-100 text-slate-600 ring-slate-200',
+  ENDED: 'bg-slate-100 text-slate-600 ring-slate-200',
 };
 
 export function StatusBadge({ status, label, className }: { status: string; label?: string; className?: string }) {

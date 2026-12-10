@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, MessageSquarePlus, Phone, ShieldCheck, UserPlus, X } from 'lucide-react';
+import { CheckCircle2, MessageSquarePlus, Phone, Receipt, ShieldCheck, UserPlus, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { cn, date, dateTime, equipmentName, METHOD_LABELS, money, statusLabel } from '@/lib/format';
@@ -13,10 +13,11 @@ import { PRIORITY_TONE, type JobDetail } from '@/lib/workshop-types';
 import { PhotoUploader, type Uploaded } from '@/components/photo-uploader';
 import { useTechnicians } from '@/components/workshop/schedule-modal';
 import { InspectionPanel } from './inspection-panel';
+import { PartsPanel } from './parts-panel';
 import { JobSection, SECTION_DEFS } from './job-sections';
 import { Alert, Badge, Button, Card, CardHeader, ErrorState, Field, Input, Modal, PageHeader, Select, Spinner, StatusBadge, Tabs, Textarea } from '@/components/ui';
 
-type Tab = 'details' | 'inspection' | 'quotations' | 'activity' | 'photos';
+type Tab = 'details' | 'inspection' | 'quotations' | 'parts' | 'activity' | 'photos';
 
 /** Statuses that ask for a note or extra detail before moving. */
 const NEEDS_NOTE: Record<string, { label: string; required?: boolean; handover?: boolean }> = {
@@ -115,6 +116,7 @@ export function JobWorkspace({ id, variant }: { id: string; variant: 'workshop' 
             { value: 'details', label: 'Job card' },
             { value: 'inspection', label: 'Inspection', count: job.inspections.length },
             ...(variant === 'workshop' || job.quotations.length ? [{ value: 'quotations' as Tab, label: 'Quotations', count: job.quotations.length }] : []),
+            { value: 'parts', label: 'Parts', count: job.parts.filter((p) => !p.returnedAt).length },
             { value: 'activity', label: 'Timeline & notes' },
             { value: 'photos', label: 'Photos', count: job.attachments.length },
           ]} />
@@ -122,6 +124,7 @@ export function JobWorkspace({ id, variant }: { id: string; variant: 'workshop' 
             <JobSection key={d.key} job={job} def={d} onSaved={set} canEdit={!['CLOSED', 'CANCELLED'].includes(job.status) && (d.manager ? manager : !!job.canWork)} />
           ))}
           {tab === 'inspection' && <InspectionPanel job={job} onChanged={reload} />}
+          {tab === 'parts' && <PartsPanel job={job} onChanged={reload} />}
           {tab === 'quotations' && (
             <Card>
               <CardHeader title="Quotations" actions={can('quotations.write') && ['INSPECTION_IN_PROGRESS', 'AWAITING_QUOTATION', 'REPAIR_IN_PROGRESS'].includes(job.status) && !job.quotations.some((q) => ['DRAFT', 'SENT', 'CLARIFICATION_REQUESTED'].includes(q.status)) ? (
@@ -226,6 +229,37 @@ export function JobWorkspace({ id, variant }: { id: string; variant: 'workshop' 
             </ul>
             {pendingMine && !finished && <div className="border-t border-slate-100 p-4"><Button className="w-full" loading={act.busy === 'accept'} onClick={() => act.run('accept', () => api.post<JobDetail>(`/jobs/${id}/accept`)).then((r) => r && set(r))}>Accept this job</Button></div>}
           </Card>
+          {variant === 'workshop' && can('invoices.read') && job.status !== 'CANCELLED' && (
+            <Card>
+              <CardHeader title="Billing" actions={can('invoices.write') && !job.invoices.some((i) => i.status !== 'VOID') ? (
+                <Button size="sm" loading={act.busy === 'invoice'} onClick={async () => { const inv = await act.run('invoice', () => api.post<{ id: string }>(`/jobs/${id}/invoice`)); if (inv) router.push(`/workshop/invoices/${inv.id}`); }}><Receipt className="size-4" /> Create invoice</Button>
+              ) : undefined} />
+              {!job.invoices.length ? <p className="px-5 pb-4 text-sm text-slate-500">No invoice yet. It is built from the approved quotation and the parts used.</p> : (
+                <ul className="divide-y divide-slate-100">
+                  {job.invoices.map((inv) => (
+                    <li key={inv.id}><Link href={`/workshop/invoices/${inv.id}`} className="flex items-center justify-between px-5 py-3 text-sm hover:bg-slate-50">
+                      <span><span className="font-medium">{inv.number ?? 'Draft invoice'}</span><div className="text-xs text-slate-500">{money(inv.total, inv.currency)} · balance {money(inv.balance, inv.currency)}</div></span>
+                      <StatusBadge status={inv.status === 'ISSUED' ? inv.paymentStatus : inv.status} />
+                    </Link></li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
+          {!!job.warranties.length && (
+            <Card>
+              <CardHeader title="Warranty" />
+              <ul className="divide-y divide-slate-100">
+                {job.warranties.map((w) => (
+                  <li key={w.id} className="px-5 py-3 text-sm">
+                    <div className="flex items-center justify-between"><span className="font-medium">{statusLabel(w.type)} warranty</span><StatusBadge status={w.status} /></div>
+                    <div className="text-xs text-slate-500">{date(w.startsOn)} – {date(w.endsOn)}</div>
+                    <div className="mt-1 text-xs text-slate-600">{w.coveredComponents}</div>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           {!!job.history.length && (
             <Card>
               <CardHeader title="Status history" />

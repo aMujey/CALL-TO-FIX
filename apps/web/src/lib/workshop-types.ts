@@ -73,7 +73,7 @@ export interface JobDetail extends Omit<JobListItem, 'customer' | 'equipment' | 
   inspections: Inspection[];
   activities: { id: string; type: string; message: string; isPublic: boolean; createdAt: string }[];
   quotations: QuotationSummary[];
-  parts: { id: string; description: string; quantity: string; unitPrice: number }[];
+  parts: { id: string; description: string; quantity: string; unitPrice: number; chargeable: boolean; inventoryItemId: string | null; quotationItemId: string | null; returnedAt: string | null; createdAt: string; inventoryItem: { sku: string } | null }[];
   attachments: { id: string; fileName: string; kind: string; context: string | null; createdAt: string }[];
   invoices: { id: string; number: string; status: string; paymentStatus: string; total: number; balance: number; currency: string }[];
   warranties: { id: string; type: string; startsOn: string; endsOn: string; coveredComponents: string; status: string }[];

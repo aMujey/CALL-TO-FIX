@@ -22,22 +22,29 @@ Last updated: 2026-12-09
 | 4 | Quotations (server-side totals and tax, send, versioned revisions, approve/reject/clarify by customer or recorded by staff, expiry, repair blocked until approved) | 2 API tests |
 | 4 | Technician portal (mobile-first jobs, schedule, accept job, inspection, work updates) and customer repair tracking + quotation approval | E2E workflow |
 | 4 | Settings: business & tax, working hours, holidays, booking/document defaults, per-service booking method, suspension, pricing | 1 API test |
+| 5 | Inventory: items, suppliers, low-stock alerts, stock adjustments with reasons, append-only stock ledger with running balance (stock can never go negative) | 2 API tests |
+| 5 | Purchases: purchase orders, partial and full receiving into stock, cost price update, cancel | 1 API test + E2E |
+| 5 | Parts on jobs: issue from stock or non-stock parts, link to the approved quotation line, return to stock, frozen once invoiced; parts picker on quotations and invoices | 1 API test + E2E |
+| 5 | Invoices: built from the approved quotation plus extra chargeable parts, manual invoices, server-side totals and GST, INV numbering on issue, due dates, void with reason; customer view and print | 3 API tests + E2E |
+| 5 | Payments, receipts and refunds: advance payments, overpayment blocked, RCPT receipts (printable), reversal instead of delete, refunds against receipts, balance and payment status recalculated from records | 2 API tests + E2E |
+| 5 | Warranties: labour and parts warranties created on delivery, manual warranties, void, warranty-claim review (approve/reject) linked to the job | 2 API tests + E2E |
+| 5 | Preventive maintenance: plans, schedules started/reset on delivery (date or km/hours), daily 08:00 reminders and warranty-expiry notices (sent once), customer view with one-tap booking | 1 API test + E2E |
 
 ## In progress
-- Stage 5: inventory, invoices and payments.
+- Stage 6: email/WhatsApp dispatch, reports, PDF & Excel.
 
 ## Pending
-- Stage 5: inventory, purchases, invoices, payments, refunds, warranties, maintenance scheduler.
 - Stage 6: email/WhatsApp dispatch, reports, PDF & Excel.
 - Stage 7: full test pass. Stage 8: deployment & guides.
 
 ## Known issues / notes
 - Email and WhatsApp messages are queued (status PENDING) but not sent until Stage 6 dispatcher + credentials.
 - In a fresh database, add technicians (Workshop → Technicians) before instant-booking slots appear.
-- Inspection template editing is available through the API (`/inspection-templates`); a settings screen for it comes in Stage 5.
-- Parts on quotations are free-text until the inventory module (Stage 5) adds stock-linked parts.
+- Inspection template editing is available through the API (`/inspection-templates`); its settings screen moves to Stage 6.
+- Invoices and receipts print (or save as PDF) from the browser; generated PDF files come with Stage 6.
+- Stock is moved by job parts, purchases and adjustments. Selling stock over the counter without a job is not in release 1 (use an adjustment with a reason).
 
 ## Test results (latest run)
 - `packages/shared`: 10/10 passed
-- `apps/api`: 37/37 passed
-- `apps/web` Playwright: customer booking (desktop + mobile) and full workshop workflow (request → confirmation → job card → inspection → quotation → customer approval → technician repair on phone) passed
+- `apps/api`: 48/48 passed (11 new Stage 5 tests)
+- `apps/web` Playwright: customer booking (desktop + mobile) and full workshop workflow (request → confirmation → job card → inspection → quotation → customer approval → technician repair on phone) passed; Stage 5 billing flow (supplier → purchase order → receive → part on job → invoice → two payments with receipts → delivery → warranty and maintenance in workshop and customer portal) passed

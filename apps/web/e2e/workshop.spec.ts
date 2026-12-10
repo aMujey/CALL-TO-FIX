@@ -111,7 +111,7 @@ test('workshop creates a technician, confirms, receives and quotes', async ({ pa
   await expect(page).toHaveURL(/\/workshop\/quotations\//);
   await page.getByLabel('Description').first().fill('Clean idle valve and tune');
   await page.getByLabel('Unit price').first().fill('350');
-  await page.getByRole('button', { name: 'Part' }).click();
+  await page.getByRole('button', { name: 'Part', exact: true }).click();
   await page.getByLabel('Description').nth(1).fill('Spark plug NGK');
   await page.getByLabel('Unit price').nth(1).fill('95.50');
   await expect(page.getByText('Total', { exact: true })).toBeVisible();

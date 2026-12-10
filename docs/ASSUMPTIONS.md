@@ -20,3 +20,7 @@ Non-critical decisions taken so development can continue. All are configurable i
 | A14 | File uploads | Images (jpg, png, webp, heic) up to 10 MB, videos (mp4, mov) up to 50 MB; stored privately | `.env` |
 | A15 | Payments | Cash, Bank transfer (BML/MIB), Card; online gateway not integrated in release 1 | Settings → Payment methods |
 | A16 | Language | English UI; text kept in one place so Dhivehi can be added later | — |
+| A17 | Collection without full payment | A job can be delivered with a balance outstanding; the balance shows on the invoice, dashboard and customer portal | Ask to change |
+| A18 | What an invoice contains | Lines of the approved quotation, plus parts recorded on the job that were not on the quotation and are marked chargeable. Fixed-price services with no quotation start with the service price | Edit the draft before issuing |
+| A19 | Payment terms | Invoices are due 7 days after issue | Settings → Defaults (`invoice.dueDays`) |
+| A20 | Reminders | Sent daily at 08:00 Maldives time: maintenance due within the plan's lead time (default 7 days), warranties ending within 14 days | Maintenance → plans |
