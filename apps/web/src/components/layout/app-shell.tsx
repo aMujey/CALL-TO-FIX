@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, LogOut, Menu, X, type LucideIcon } from 'lucide-react';
+import { Bell, KeyRound, LogOut, Menu, X, type LucideIcon } from 'lucide-react';
 import { Logo } from '@/components/logo';
 import { useAuth } from '@/lib/auth';
 import { api } from '@/lib/api';
@@ -81,7 +81,7 @@ function NotificationBell() {
   );
 }
 
-export function AppShell({ nav, title, children, mobileTabs, wide }: { nav: NavItem[]; title: string; children: ReactNode; mobileTabs?: NavItem[]; wide?: boolean }) {
+export function AppShell({ nav, title, children, mobileTabs, wide, accountHref }: { nav: NavItem[]; title: string; children: ReactNode; mobileTabs?: NavItem[]; wide?: boolean; accountHref?: string }) {
   const path = usePathname();
   const { me, logout } = useAuth();
   const [open, setOpen] = useState(false);
@@ -116,6 +116,11 @@ export function AppShell({ nav, title, children, mobileTabs, wide }: { nav: NavI
             <div className="truncate font-medium text-slate-900">{me.name}</div>
             <div className="truncate text-xs text-slate-500">{me.email}</div>
           </div>
+          {accountHref && (
+            <Link href={accountHref} onClick={() => setOpen(false)} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">
+              <KeyRound className="size-4.5" /> My account
+            </Link>
+          )}
           <button onClick={logout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">
             <LogOut className="size-4.5" /> Log out
           </button>
@@ -132,7 +137,12 @@ export function AppShell({ nav, title, children, mobileTabs, wide }: { nav: NavI
             </div>
             <div className="flex-1 overflow-y-auto">{links}</div>
             <div className="border-t border-slate-100 p-3">
-              <button onClick={logout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">
+              {accountHref && (
+            <Link href={accountHref} onClick={() => setOpen(false)} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">
+              <KeyRound className="size-4.5" /> My account
+            </Link>
+          )}
+          <button onClick={logout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">
                 <LogOut className="size-4.5" /> Log out
               </button>
             </div>

@@ -14,7 +14,7 @@ const NAV: NavItem[] = [
 function Shell({ children }: { children: React.ReactNode }) {
   const { can } = useAuth();
   const nav = can('dashboard.view') ? [...NAV, { href: '/workshop', label: 'Workshop', icon: LayoutDashboard }] : NAV;
-  return <AppShell nav={nav} mobileTabs={nav} title="Technician">{children}</AppShell>;
+  return <AppShell nav={nav} mobileTabs={nav} title="Technician" accountHref="/technician/account">{children}</AppShell>;
 }
 
 export default function TechnicianLayout({ children }: { children: React.ReactNode }) {

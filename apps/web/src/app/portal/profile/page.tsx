@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { ChangePasswordCard } from '@/components/account/change-password-card';
 import { applyServerErrors } from '@/lib/forms';
 import { Alert, Button, Card, CardHeader, Field, Input, PageHeader, Select, Spinner } from '@/components/ui';
 
@@ -14,9 +15,7 @@ export default function ProfilePage() {
   const { data, isLoading } = useQuery({ queryKey: ['profile'], queryFn: () => api.get<Profile>('/portal/profile') });
   const { data: biz } = useQuery({ queryKey: ['public-business'], queryFn: () => api.get<{ locations: { name: string }[] }>('/public/business') });
   const form = useForm<Profile>();
-  const pw = useForm<{ currentPassword: string; newPassword: string }>();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
   useEffect(() => { if (data) form.reset({ ...data, companyName: data.companyName ?? '' }); }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (isLoading || !data) return <Spinner />;
@@ -52,19 +51,7 @@ export default function ProfilePage() {
             <div className="flex justify-end"><Button type="submit" loading={form.formState.isSubmitting}>Save changes</Button></div>
           </form>
         </Card>
-        <Card>
-          <CardHeader title="Change password" />
-          <form className="space-y-4 p-5" noValidate onSubmit={pw.handleSubmit(async (v) => {
-            setPwMsg(null);
-            try { await api.post('/auth/change-password', v); pw.reset(); setPwMsg({ ok: true, text: 'Password changed.' }); }
-            catch (err) { setPwMsg({ ok: false, text: applyServerErrors(err, pw.setError) }); }
-          })}>
-            {pwMsg && <Alert tone={pwMsg.ok ? 'success' : 'error'}>{pwMsg.text}</Alert>}
-            <Field label="Current password" error={pw.formState.errors.currentPassword?.message}>{(id) => <Input id={id} type="password" autoComplete="current-password" {...pw.register('currentPassword', { required: 'Required' })} />}</Field>
-            <Field label="New password" error={pw.formState.errors.newPassword?.message}>{(id) => <Input id={id} type="password" autoComplete="new-password" {...pw.register('newPassword', { required: 'Required' })} />}</Field>
-            <Button type="submit" variant="secondary" className="w-full" loading={pw.formState.isSubmitting}>Update password</Button>
-          </form>
-        </Card>
+        <ChangePasswordCard />
       </div>
     </>
   );

@@ -39,7 +39,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   if (onlyTechnician) return <Spinner className="min-h-screen" />;
   const tabs = nav.filter((n) => TAB_KEYS.includes(n.href)).slice(0, 5);
   return (
-    <AppShell nav={nav} mobileTabs={tabs.length > 1 ? tabs : undefined} title="Workshop" wide>
+    <AppShell nav={nav} mobileTabs={tabs.length > 1 ? tabs : undefined} title="Workshop" wide accountHref="/workshop/account">
       {children}
     </AppShell>
   );
