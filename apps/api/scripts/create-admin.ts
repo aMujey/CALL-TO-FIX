@@ -27,6 +27,15 @@ if (!business) {
   console.error(`Business "${slug}" not found. Run "pnpm seed" first.`);
   process.exit(1);
 }
+if (process.env.ADMIN_SKIP_IF_EXISTS === 'true') {
+  // First-run bootstrap on a hosted server: never reset a password that the owner has since changed.
+  const existing = await prisma.user.findUnique({ where: { businessId_email: { businessId: business.id, email } } });
+  if (existing) {
+    console.log(`Staff account ${email} already exists; leaving it unchanged.`);
+    await prisma.$disconnect();
+    process.exit(0);
+  }
+}
 const role = await prisma.role.findUniqueOrThrow({ where: { businessId_key: { businessId: business.id, key: roleKey } } });
 const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
 const user = await prisma.user.upsert({
