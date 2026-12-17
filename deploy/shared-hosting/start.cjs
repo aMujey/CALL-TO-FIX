@@ -20,6 +20,8 @@ const env = { ...process.env, NODE_ENV: 'production' };
 const site = (env.PUBLIC_WEB_URL || '').replace(/\/$/, '');
 env.WEB_ORIGINS = env.WEB_ORIGINS || site;
 env.COOKIE_SECURE = env.COOKIE_SECURE || 'true';
+// Shared hosts often block outbound port 5432; reach Neon over WebSockets (port 443) instead.
+if (!env.DB_WEBSOCKET && /\.neon\.tech([:/]|$)/.test(env.DATABASE_URL || '')) env.DB_WEBSOCKET = 'true';
 env.STORAGE_LOCAL_DIR = env.STORAGE_LOCAL_DIR || path.join(ROOT, '..', 'uploads');
 
 function log(msg) {

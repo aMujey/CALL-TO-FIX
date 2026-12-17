@@ -1,5 +1,5 @@
 /**
- * Applies prisma/migrations/* with plain `pg`, recording them in Prisma's own
+ * Applies prisma/migrations/* with plain SQL (pg, or Neon over WebSockets), recording them in Prisma's own
  * `_prisma_migrations` table so `prisma migrate deploy` stays compatible.
  * Used on hosts where the Prisma CLI's native schema engine cannot run (shared hosting).
  * Usage: node dist/scripts/migrate.js
@@ -8,14 +8,14 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import pg from 'pg';
+import { sqlClient } from '../src/core/db.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const candidates = [join(here, '../prisma/migrations'), join(here, '../../prisma/migrations')];
 const dir = candidates.find((d) => existsSync(d));
 if (!dir) throw new Error('prisma/migrations not found');
 
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+const client = sqlClient(process.env.DATABASE_URL!);
 await client.connect();
 try {
   await client.query(`CREATE TABLE IF NOT EXISTS "_prisma_migrations" (

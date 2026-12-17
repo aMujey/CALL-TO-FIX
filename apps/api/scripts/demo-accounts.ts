@@ -6,7 +6,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import argon2 from 'argon2';
-import { PrismaPg } from '@prisma/adapter-pg';
+import { prismaAdapter } from '../src/core/db.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { NumberingService } from '../src/core/numbering.service.js';
 
@@ -15,7 +15,7 @@ if (password.length < 8 || !/[a-z]/i.test(password) || !/\d/.test(password)) {
   console.error('DEMO_PASSWORD must be at least 8 characters with a letter and a digit. Demo accounts not created.');
   process.exit(0);
 }
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+const prisma = new PrismaClient({ adapter: prismaAdapter(process.env.DATABASE_URL!) });
 const numbering = new NumberingService(prisma as never);
 const business = await prisma.business.findUniqueOrThrow({ where: { slug: process.env.DEFAULT_BUSINESS_SLUG ?? 'call-to-fix' } });
 const businessId = business.id;

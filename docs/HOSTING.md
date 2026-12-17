@@ -72,7 +72,7 @@ The hosting puts idle apps to sleep, which would pause the daily reminders. A sm
 ## If something goes wrong
 - In File Manager open `call-to-fix/logs/startup.log`. It shows each start-up step and any error. `api.log` has the app's detailed log.
 - "Set DATABASE_URL and JWT_SECRET" in the log: a variable is missing or misspelt in Step 3.
-- A database error: check the Neon string was copied whole, and that pooling was off.
+- A database error: check the Neon string was copied whole, and that pooling was off. The app reaches Neon over the normal web port (443), because many hosts block the database port 5432.
 - The page shows "Incorrect application" or a 503: in Setup Node.js App, press **Restart** and wait a minute.
 - The app needs about **400 MB of memory**. If your hosting plan allows less, it will keep stopping. Check **Resource usage** in DirectAdmin.
 

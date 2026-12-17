@@ -5,7 +5,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import argon2 from 'argon2';
-import { PrismaPg } from '@prisma/adapter-pg';
+import { prismaAdapter } from '../src/core/db.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 
 const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
@@ -20,7 +20,7 @@ if (password.length < 10) {
   console.error('ADMIN_PASSWORD must be at least 10 characters.');
   process.exit(1);
 }
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+const prisma = new PrismaClient({ adapter: prismaAdapter(process.env.DATABASE_URL!) });
 const slug = process.env.DEFAULT_BUSINESS_SLUG ?? 'call-to-fix';
 const business = await prisma.business.findUnique({ where: { slug } });
 if (!business) {
