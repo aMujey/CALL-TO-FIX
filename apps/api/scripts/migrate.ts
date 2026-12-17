@@ -8,7 +8,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sqlClient } from '../src/core/db.js';
+import { describeDbError, sqlClient, useWebSocket } from '../src/core/db.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const candidates = [join(here, '../prisma/migrations'), join(here, '../../prisma/migrations')];
@@ -16,7 +16,13 @@ const dir = candidates.find((d) => existsSync(d));
 if (!dir) throw new Error('prisma/migrations not found');
 
 const client = sqlClient(process.env.DATABASE_URL!);
-await client.connect();
+try {
+  await client.connect();
+} catch (e) {
+  const via = useWebSocket() ? 'WebSocket (port 443)' : 'TCP';
+  console.error(`Could not connect to the database via ${via}: ${describeDbError(e)}`);
+  process.exit(1);
+}
 try {
   await client.query(`CREATE TABLE IF NOT EXISTS "_prisma_migrations" (
     "id" VARCHAR(36) PRIMARY KEY NOT NULL,
