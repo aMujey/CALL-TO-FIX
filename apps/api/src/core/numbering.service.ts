@@ -19,11 +19,15 @@ export class NumberingService {
   async next(businessId: string, key: NumberKey, tx: Tx = this.prisma, now = new Date()): Promise<string> {
     const yearly = YEARLY[key];
     const year = yearly ? now.getUTCFullYear() : 0;
+    // The increment and the read must share one connection, so always run inside a transaction.
+    if (tx === this.prisma) return this.prisma.$transaction((t) => this.next(businessId, key, t, now));
+    await tx.$executeRaw`
+      INSERT INTO \`NumberSequence\` (\`businessId\`, \`key\`, \`year\`, \`value\`)
+      VALUES (${businessId}, ${key}, ${year}, 1)
+      ON DUPLICATE KEY UPDATE \`value\` = \`value\` + 1`;
+    // Our update holds the row lock until commit, so this reads our own number.
     const rows = await tx.$queryRaw<{ value: number }[]>`
-      INSERT INTO "NumberSequence" ("businessId", "key", "year", "value")
-      VALUES (${businessId}::uuid, ${key}, ${year}, 1)
-      ON CONFLICT ("businessId", "key", "year") DO UPDATE SET "value" = "NumberSequence"."value" + 1
-      RETURNING "value"`;
+      SELECT \`value\` FROM \`NumberSequence\` WHERE \`businessId\` = ${businessId} AND \`key\` = ${key} AND \`year\` = ${year}`;
     const n = String(rows[0]!.value).padStart(5, '0');
     return yearly ? `${key}-${year}-${n}` : `${key}-${n}`;
   }

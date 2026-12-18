@@ -47,7 +47,7 @@ export class NotificationsService {
     const data = input.dedupeKey ? { dedupeKey: input.dedupeKey } : undefined;
     if (input.dedupeKey) {
       const exists = await this.prisma.notification.findFirst({
-        where: { businessId: input.businessId, event: input.event, data: { path: ['dedupeKey'], equals: input.dedupeKey } },
+        where: { businessId: input.businessId, event: input.event, data: { path: '$.dedupeKey', equals: input.dedupeKey } },
         select: { id: true },
       });
       if (exists) return;

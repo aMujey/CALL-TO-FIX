@@ -260,7 +260,7 @@ export class QuotationsService {
       ...this.scope(user),
       ...(q.status ? { status: { in: q.status.split(',') as QuotationStatus[] } } : {}),
       ...(q.jobCardId ? { jobCardId: q.jobCardId } : {}),
-      ...(q.q ? { OR: [{ number: { contains: q.q, mode: 'insensitive' } }, { customer: { name: { contains: q.q, mode: 'insensitive' } } }] } : {}),
+      ...(q.q ? { OR: [{ number: { contains: q.q } }, { customer: { name: { contains: q.q } } }] } : {}),
     };
     if (user.kind === 'CUSTOMER') where.AND = [{ status: { not: 'DRAFT' } }];
     const [items, total] = await Promise.all([

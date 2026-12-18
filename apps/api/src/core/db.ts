@@ -1,55 +1,41 @@
 /**
- * Database connections. Normally plain TCP (pg). Some shared hosts block outbound
- * port 5432, so with DB_WEBSOCKET=true we reach Neon over WebSockets on port 443.
+ * Database connections (MariaDB / MySQL).
+ * DATABASE_URL looks like mysql://user:password@localhost:3306/dbname
+ * Add ?socket=/var/lib/mysql/mysql.sock to connect through the server's local socket instead of TCP.
  */
-import { PrismaNeon } from '@prisma/adapter-neon';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { Client as NeonClient, neonConfig } from '@neondatabase/serverless';
-import pg from 'pg';
-import ws from 'ws';
+import { PrismaMariaDb } from '@prisma/adapter-mariadb';
+import * as mariadb from 'mariadb';
 
-export const useWebSocket = () => process.env.DB_WEBSOCKET === 'true';
-
-/** TLS comes from the secure WebSocket itself, so drop the Postgres-level SSL settings. */
-function wsConnectionString(url: string) {
+export function connectionConfig(url: string): mariadb.PoolConfig {
   const u = new URL(url);
-  for (const k of ['sslmode', 'channel_binding', 'uselibpqcompat']) u.searchParams.delete(k);
-  return u.toString();
-}
-
-function setupWebSocket() {
-  // The `ws` package (not Node's built-in WebSocket) gives clear network errors and IPv4 fallback.
-  neonConfig.webSocketConstructor = ws;
-  // Test hook: a local WebSocket-to-TCP proxy instead of Neon's own endpoint.
-  const proxy = process.env.DB_WS_PROXY;
-  if (proxy) {
-    neonConfig.wsProxy = (host, port) => `${proxy}?address=${host}:${port}`;
-    neonConfig.useSecureWebSocket = false;
-    neonConfig.pipelineConnect = false;
-  }
+  if (!/^(mysql|mariadb):$/.test(u.protocol)) throw new Error('DATABASE_URL must start with mysql://');
+  const socketPath = u.searchParams.get('socket') ?? undefined;
+  return {
+    host: socketPath ? undefined : u.hostname || 'localhost',
+    port: socketPath ? undefined : Number(u.port || 3306),
+    socketPath,
+    user: decodeURIComponent(u.username),
+    password: decodeURIComponent(u.password),
+    database: decodeURIComponent(u.pathname.replace(/^\//, '')),
+    connectionLimit: Number(u.searchParams.get('connection_limit') ?? 5),
+    // All timestamps are stored and read as UTC.
+    timezone: 'Z',
+    // READ COMMITTED matches PostgreSQL, which the locking code was written for.
+    initSql: ["SET time_zone = '+00:00'", 'SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED'],
+  };
 }
 
 export function prismaAdapter(url: string) {
-  if (!useWebSocket()) return new PrismaPg({ connectionString: url });
-  setupWebSocket();
-  return new PrismaNeon({ connectionString: wsConnectionString(url) });
+  return new PrismaMariaDb(connectionConfig(url));
 }
 
-/** A single SQL client with the pg API (connect / query / end). */
-export function sqlClient(url: string): pg.Client {
-  if (!useWebSocket()) return new pg.Client({ connectionString: url });
-  setupWebSocket();
-  return new NeonClient({ connectionString: wsConnectionString(url) }) as unknown as pg.Client;
+/** A single connection for scripts (migrations). Allows multi-statement SQL files. */
+export function sqlConnection(url: string) {
+  return mariadb.createConnection({ ...connectionConfig(url), multipleStatements: true });
 }
 
-/** One readable line for connection errors (WebSocket error events nest the real cause). */
+/** One readable line for connection errors. */
 export function describeDbError(e: unknown): string {
-  const parts: string[] = [];
-  let cur: any = e;
-  for (let i = 0; cur && i < 5; i++) {
-    if (cur.error && !cur.message) { cur = cur.error; continue; }
-    parts.push([cur.code, cur.message ?? String(cur)].filter(Boolean).join(' '));
-    cur = cur.cause ?? (cur.errors?.[0]);
-  }
-  return parts.join(' <- ') || String(e);
+  const err = e as { code?: string; message?: string };
+  return [err?.code, err?.message ?? String(e)].filter(Boolean).join(' ');
 }

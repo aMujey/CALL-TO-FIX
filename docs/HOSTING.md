@@ -1,22 +1,16 @@
 # Put CALL TO FIX on your own hosting (c2f.trymaxmv.com)
 
-This guide is for a DirectAdmin hosting account that has **Setup Node.js App** (CloudLinux). It takes about 30 minutes the first time.
+This guide is for a DirectAdmin hosting account that has **Setup Node.js App** (CloudLinux) and MySQL/MariaDB databases. It takes about 30 minutes the first time.
 
-You need:
-- the file **call-to-fix-hosting.zip** (about 84 MB);
-- a free **Neon** account for the database, because the hosting only offers MySQL/MariaDB and CALL TO FIX needs PostgreSQL.
-
-How it fits together: your hosting runs the website and the app; Neon (in Singapore) stores the data.
+You need the file **call-to-fix-hosting.zip** (about 85 MB). Everything, including the database, runs on your own hosting.
 
 ---
 
-## Step 1. Create the database on Neon (5 minutes)
-1. Go to https://neon.tech and sign up (signing in with Google or GitHub is fine).
-2. Create a project. Name it `call-to-fix`, choose PostgreSQL **16 or newer**, and pick the region **AWS Asia Pacific (Singapore)**.
-3. On the project dashboard choose **Connect**.
-4. Turn **Connection pooling off** (the app needs a direct connection), then copy the connection string. It looks like
-   `postgresql://neondb_owner:xxxxxxxx@ep-something.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`
-5. Keep it somewhere private. It contains the database password, so don't paste it into chat or email.
+## Step 1. Create the database (3 minutes)
+1. In DirectAdmin open **MySQL Management** (it may be called **Databases**).
+2. Under **Create Database**, click **Advanced mode**.
+3. Database name: `ctf`. Username: `ctf`. Type a password, or click generate, and copy it into a private note. It should be at least 12 characters.
+4. Click **Create**. DirectAdmin adds your account prefix, so the database and the user are both called something like `u64848_ctf`. Note the full names.
 
 ## Step 2. Upload the files (10 minutes)
 1. In DirectAdmin open **File Manager**.
@@ -40,7 +34,9 @@ Then, in the **Environment variables** section of the same page, add these (choo
 
 | Name | Value |
 |---|---|
-| `DATABASE_URL` | the Neon connection string from Step 1 |
+| `DB_NAME` | the full database name from Step 1, e.g. `u64848_ctf` |
+| `DB_USER` | the full database user from Step 1, e.g. `u64848_ctf` |
+| `DB_PASSWORD` | the database password from Step 1 |
 | `JWT_SECRET` | a long random text of at least 32 characters. You never need to type it again, so make it long, e.g. press random keys for two lines. |
 | `PUBLIC_WEB_URL` | `https://c2f.trymaxmv.com` |
 | `ADMIN_EMAIL` | the email you'll log in with as Owner |
@@ -48,7 +44,7 @@ Then, in the **Environment variables** section of the same page, add these (choo
 
 Choose **Create**. Do **not** press "Run NPM Install"; everything the app needs is already in the zip.
 
-The first start takes about a minute. It creates the tables in Neon, adds the standard settings, and creates your Owner login.
+The first start takes about a minute. It creates the tables in your database, adds the standard settings, and creates your Owner login.
 
 ## Step 4. Turn on HTTPS
 1. In DirectAdmin open **SSL Certificates** for `c2f.trymaxmv.com`.
@@ -71,8 +67,8 @@ The hosting puts idle apps to sleep, which would pause the daily reminders. A sm
 
 ## If something goes wrong
 - In File Manager open `call-to-fix/logs/startup.log`. It shows each start-up step and any error. `api.log` has the app's detailed log.
-- "Set DATABASE_URL and JWT_SECRET" in the log: a variable is missing or misspelt in Step 3.
-- A database error: check the Neon string was copied whole, and that pooling was off. The app reaches Neon over the normal web port (443), because many hosts block the database port 5432.
+- "Set DB_NAME, DB_USER, DB_PASSWORD and JWT_SECRET" in the log: a variable is missing or misspelt in Step 3.
+- "Access denied" in the log: the database user or password is wrong, or the user is not linked to the database in MySQL Management.
 - The page shows "Incorrect application" or a 503: in Setup Node.js App, press **Restart** and wait a minute.
 - The app needs about **400 MB of memory**. If your hosting plan allows less, it will keep stopping. Check **Resource usage** in DirectAdmin.
 
@@ -84,6 +80,6 @@ The hosting puts idle apps to sleep, which would pause the daily reminders. A sm
 
 ## Good to know
 - Uploaded photos and videos are kept on your hosting in `call-to-fix/uploads`. Include that folder in your hosting backups.
-- The Neon free plan includes daily backups for a short time; check Neon's plan page for current limits.
+- Your data is in the `u64848_ctf` database. Include it in your hosting backups; phpMyAdmin can also export it.
 - The free Render test site keeps working separately for testing.
 - Emails and WhatsApp messages are not sent yet (Stage 6).

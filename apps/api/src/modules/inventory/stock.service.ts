@@ -36,10 +36,14 @@ export class StockService {
   async move(tx: Tx, user: Pick<RequestUser, 'id' | 'businessId'>, m: StockMoveInput) {
     const q = Math.round(m.quantity * 1000) / 1000;
     if (q === 0) throw conflict('Quantity cannot be zero');
-    const rows = await tx.$queryRaw<{ currentStock: string; description: string; unit: string }[]>`
-      UPDATE "InventoryItem" SET "currentStock" = "currentStock" + ${q.toFixed(3)}::numeric, "updatedAt" = now()
-      WHERE id = ${m.inventoryItemId}::uuid AND "businessId" = ${user.businessId}::uuid AND "currentStock" + ${q.toFixed(3)}::numeric >= 0
-      RETURNING "currentStock"::text AS "currentStock", description, unit`;
+    const delta = q.toFixed(3);
+    const changed = await tx.$executeRaw`
+      UPDATE \`InventoryItem\` SET \`currentStock\` = \`currentStock\` + CAST(${delta} AS DECIMAL(12,3)), \`updatedAt\` = UTC_TIMESTAMP(3)
+      WHERE id = ${m.inventoryItemId} AND \`businessId\` = ${user.businessId} AND \`currentStock\` + CAST(${delta} AS DECIMAL(12,3)) >= 0`;
+    // The UPDATE holds the row lock until commit, so this reads our own new balance.
+    const rows = changed
+      ? await tx.$queryRaw<{ currentStock: string }[]>`SELECT CAST(\`currentStock\` AS CHAR) AS currentStock FROM \`InventoryItem\` WHERE id = ${m.inventoryItemId}`
+      : [];
     if (!rows.length) {
       const item = await tx.inventoryItem.findFirst({ where: { id: m.inventoryItemId, businessId: user.businessId } });
       if (!item) throw notFound('Inventory item');

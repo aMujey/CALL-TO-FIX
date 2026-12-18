@@ -2,7 +2,7 @@
 // Conventions:
 //  * Every business-owned table has businessId (future multi-tenant isolation).
 //  * Money columns are integers in minor units (laari / cents) + a currency code.
-//  * Timestamps are timestamptz (UTC). Calendar dates use @db.Date.
+//  * Timestamps are DATETIME(3) in UTC. Calendar dates use @db.Date.
 //  * Never edit the production schema by hand: change this file and create a migration.
 
 generator client {
@@ -13,34 +13,34 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
 }
 
 // ───────────────────────── Tenant, identity and access ─────────────────────────
 
 model Business {
-  id                String   @id @default(uuid()) @db.Uuid
+  id                String   @id @default(uuid()) @db.Char(36)
   slug              String   @unique
-  name              String
-  legalName         String?
-  tagline           String?
-  logoUrl           String?
-  email             String?
-  phone             String?
-  whatsapp          String?
-  address           String?
-  mapUrl            String?
-  timezone          String   @default("Indian/Maldives")
-  currency          String   @default("MVR")
-  currencies        String[] @default(["MVR", "USD"])
-  taxName           String   @default("GST")
+  name              String @db.Text
+  legalName         String? @db.Text
+  tagline           String? @db.Text
+  logoUrl           String? @db.Text
+  email             String? @db.Text
+  phone             String? @db.Text
+  whatsapp          String? @db.Text
+  address           String? @db.Text
+  mapUrl            String? @db.Text
+  timezone          String   @default("Indian/Maldives") @db.Text
+  currency          String   @default("MVR") @db.Text
+  currencies        Json     @default("[\"MVR\",\"USD\"]")
+  taxName           String   @default("GST") @db.Text
   taxRateBps        Int      @default(800)
   taxEnabled        Boolean  @default(true)
   pricesIncludeTax  Boolean  @default(false)
-  taxRegistrationNo String?
+  taxRegistrationNo String? @db.Text
   isActive          Boolean  @default(true)
-  createdAt         DateTime @default(now()) @db.Timestamptz(6)
-  updatedAt         DateTime @updatedAt @db.Timestamptz(6)
+  createdAt         DateTime @default(now()) @db.DateTime(3)
+  updatedAt         DateTime @updatedAt @db.DateTime(3)
 
   users     User[]
   roles     Role[]
@@ -49,11 +49,11 @@ model Business {
 }
 
 model Setting {
-  id         String   @id @default(uuid()) @db.Uuid
-  businessId String   @db.Uuid
+  id         String   @id @default(uuid()) @db.Char(36)
+  businessId String   @db.Char(36)
   key        String
   value      Json
-  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.DateTime(3)
   business   Business @relation(fields: [businessId], references: [id])
 
   @@unique([businessId, key])
@@ -70,20 +70,20 @@ enum UserStatus {
 }
 
 model User {
-  id              String     @id @default(uuid()) @db.Uuid
-  businessId      String     @db.Uuid
+  id              String     @id @default(uuid()) @db.Char(36)
+  businessId      String     @db.Char(36)
   kind            UserKind
   status          UserStatus @default(ACTIVE)
-  name            String
+  name            String @db.Text
   email           String
   mobile          String?
-  passwordHash    String
-  emailVerifiedAt DateTime?  @db.Timestamptz(6)
-  lastLoginAt     DateTime?  @db.Timestamptz(6)
+  passwordHash    String @db.Text
+  emailVerifiedAt DateTime?  @db.DateTime(3)
+  lastLoginAt     DateTime?  @db.DateTime(3)
   failedLogins    Int        @default(0)
-  lockedUntil     DateTime?  @db.Timestamptz(6)
-  createdAt       DateTime   @default(now()) @db.Timestamptz(6)
-  updatedAt       DateTime   @updatedAt @db.Timestamptz(6)
+  lockedUntil     DateTime?  @db.DateTime(3)
+  createdAt       DateTime   @default(now()) @db.DateTime(3)
+  updatedAt       DateTime   @updatedAt @db.DateTime(3)
 
   business       Business             @relation(fields: [businessId], references: [id])
   roles          UserRole[]
@@ -99,13 +99,13 @@ model User {
 }
 
 model Role {
-  id          String           @id @default(uuid()) @db.Uuid
-  businessId  String           @db.Uuid
+  id          String           @id @default(uuid()) @db.Char(36)
+  businessId  String           @db.Char(36)
   key         String
-  name        String
+  name        String @db.Text
   isSystem    Boolean          @default(false)
   isStaff     Boolean          @default(true)
-  createdAt   DateTime         @default(now()) @db.Timestamptz(6)
+  createdAt   DateTime         @default(now()) @db.DateTime(3)
   business    Business         @relation(fields: [businessId], references: [id])
   permissions RolePermission[]
   users       UserRole[]
@@ -115,12 +115,12 @@ model Role {
 
 model Permission {
   key         String           @id
-  description String
+  description String @db.Text
   roles       RolePermission[]
 }
 
 model RolePermission {
-  roleId        String     @db.Uuid
+  roleId        String     @db.Char(36)
   permissionKey String
   role          Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
   permission    Permission @relation(fields: [permissionKey], references: [key])
@@ -129,8 +129,8 @@ model RolePermission {
 }
 
 model UserRole {
-  userId String @db.Uuid
-  roleId String @db.Uuid
+  userId String @db.Char(36)
+  roleId String @db.Char(36)
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
@@ -138,16 +138,16 @@ model UserRole {
 }
 
 model RefreshToken {
-  id          String    @id @default(uuid()) @db.Uuid
-  userId      String    @db.Uuid
-  familyId    String    @db.Uuid
+  id          String    @id @default(uuid()) @db.Char(36)
+  userId      String    @db.Char(36)
+  familyId    String    @db.Char(36)
   tokenHash   String    @unique
-  expiresAt   DateTime  @db.Timestamptz(6)
-  revokedAt   DateTime? @db.Timestamptz(6)
-  replacedAt  DateTime? @db.Timestamptz(6)
-  userAgent   String?
-  ip          String?
-  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  expiresAt   DateTime  @db.DateTime(3)
+  revokedAt   DateTime? @db.DateTime(3)
+  replacedAt  DateTime? @db.DateTime(3)
+  userAgent   String? @db.Text
+  ip          String? @db.Text
+  createdAt   DateTime  @default(now()) @db.DateTime(3)
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
@@ -155,17 +155,17 @@ model RefreshToken {
 }
 
 model PasswordResetToken {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @db.Uuid
+  id        String    @id @default(uuid()) @db.Char(36)
+  userId    String    @db.Char(36)
   tokenHash String    @unique
-  expiresAt DateTime  @db.Timestamptz(6)
-  usedAt    DateTime? @db.Timestamptz(6)
-  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  expiresAt DateTime  @db.DateTime(3)
+  usedAt    DateTime? @db.DateTime(3)
+  createdAt DateTime  @default(now()) @db.DateTime(3)
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model NumberSequence {
-  businessId String @db.Uuid
+  businessId String @db.Char(36)
   key        String
   year       Int
   value      Int    @default(0)
@@ -181,10 +181,10 @@ enum CustomerType {
 }
 
 model Location {
-  id                  String  @id @default(uuid()) @db.Uuid
-  businessId          String  @db.Uuid
+  id                  String  @id @default(uuid()) @db.Char(36)
+  businessId          String  @db.Char(36)
   name                String
-  atoll               String?
+  atoll               String? @db.Text
   travelBufferMinutes Int     @default(30)
   onSiteAvailable     Boolean @default(true)
   isActive            Boolean @default(true)
@@ -194,20 +194,20 @@ model Location {
 }
 
 model Customer {
-  id           String       @id @default(uuid()) @db.Uuid
-  businessId   String       @db.Uuid
+  id           String       @id @default(uuid()) @db.Char(36)
+  businessId   String       @db.Char(36)
   code         String
-  userId       String?      @unique @db.Uuid
+  userId       String?      @unique @db.Char(36)
   name         String
   mobile       String
   email        String?
-  address      String       @default("")
-  island       String       @default("")
+  address      String       @default("") @db.Text
+  island       String       @default("") @db.Text
   customerType CustomerType @default(INDIVIDUAL)
-  companyName  String?
-  notes        String?
-  createdAt    DateTime     @default(now()) @db.Timestamptz(6)
-  updatedAt    DateTime     @updatedAt @db.Timestamptz(6)
+  companyName  String? @db.Text
+  notes        String? @db.Text
+  createdAt    DateTime     @default(now()) @db.DateTime(3)
+  updatedAt    DateTime     @updatedAt @db.DateTime(3)
 
   business        Business          @relation(fields: [businessId], references: [id])
   user            User?             @relation(fields: [userId], references: [id])
@@ -228,19 +228,19 @@ model Customer {
 }
 
 model EquipmentCategory {
-  id               String   @id @default(uuid()) @db.Uuid
-  businessId       String   @db.Uuid
-  name             String
+  id               String   @id @default(uuid()) @db.Char(36)
+  businessId       String   @db.Char(36)
+  name             String @db.Text
   slug             String
-  icon             String   @default("wrench")
-  description      String?
+  icon             String   @default("wrench") @db.Text
+  description      String? @db.Text
   /// Admin-defined extra fields: [{key,label,type,required,options,unit}]
   fieldDefinitions Json     @default("[]")
   /// Meter used for usage-based maintenance: NONE | MILEAGE_KM | RUNNING_HOURS
-  meterType        String   @default("NONE")
+  meterType        String   @default("NONE") @db.Text
   isActive         Boolean  @default(true)
   sortOrder        Int      @default(0)
-  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+  createdAt        DateTime @default(now()) @db.DateTime(3)
 
   types               EquipmentType[]
   equipment           Equipment[]
@@ -252,9 +252,9 @@ model EquipmentCategory {
 }
 
 model EquipmentType {
-  id         String            @id @default(uuid()) @db.Uuid
-  businessId String            @db.Uuid
-  categoryId String            @db.Uuid
+  id         String            @id @default(uuid()) @db.Char(36)
+  businessId String            @db.Char(36)
+  categoryId String            @db.Char(36)
   name       String
   isActive   Boolean           @default(true)
   category   EquipmentCategory @relation(fields: [categoryId], references: [id])
@@ -264,28 +264,28 @@ model EquipmentType {
 }
 
 model Equipment {
-  id               String    @id @default(uuid()) @db.Uuid
-  businessId       String    @db.Uuid
+  id               String    @id @default(uuid()) @db.Char(36)
+  businessId       String    @db.Char(36)
   code             String
-  customerId       String    @db.Uuid
-  categoryId       String    @db.Uuid
-  typeId           String?   @db.Uuid
-  name             String?
-  brand            String    @default("")
-  model            String    @default("")
+  customerId       String    @db.Char(36)
+  categoryId       String    @db.Char(36)
+  typeId           String?   @db.Char(36)
+  name             String? @db.Text
+  brand            String    @default("") @db.Text
+  model            String    @default("") @db.Text
   serialNumber     String    @default("")
   purchaseDate     DateTime? @db.Date
   installationDate DateTime? @db.Date
   warrantyExpiry   DateTime? @db.Date
-  location         String    @default("")
-  remarks          String    @default("")
+  location         String    @default("") @db.Text
+  remarks          String    @default("") @db.Text
   customFields     Json      @default("{}")
   /// Latest mileage (km) or running hours, if the category uses a meter.
   meterReading     Int?
   qrToken          String    @unique
   isActive         Boolean   @default(true)
-  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
-  updatedAt        DateTime  @updatedAt @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @db.DateTime(3)
+  updatedAt        DateTime  @updatedAt @db.DateTime(3)
 
   customer             Customer              @relation(fields: [customerId], references: [id])
   category             EquipmentCategory     @relation(fields: [categoryId], references: [id])
@@ -310,21 +310,21 @@ enum AttachmentKind {
 }
 
 model Attachment {
-  id               String         @id @default(uuid()) @db.Uuid
-  businessId       String         @db.Uuid
+  id               String         @id @default(uuid()) @db.Char(36)
+  businessId       String         @db.Char(36)
   kind             AttachmentKind
   storageKey       String         @unique
-  fileName         String
-  mimeType         String
+  fileName         String @db.Text
+  mimeType         String @db.Text
   size             Int
   /// Context label e.g. RECEIVING, WORK, COMPLETION, INSPECTION
-  context          String?
-  uploadedById     String         @db.Uuid
-  equipmentId      String?        @db.Uuid
-  serviceRequestId String?        @db.Uuid
-  jobCardId        String?        @db.Uuid
-  inspectionId     String?        @db.Uuid
-  createdAt        DateTime       @default(now()) @db.Timestamptz(6)
+  context          String? @db.Text
+  uploadedById     String         @db.Char(36)
+  equipmentId      String?        @db.Char(36)
+  serviceRequestId String?        @db.Char(36)
+  jobCardId        String?        @db.Char(36)
+  inspectionId     String?        @db.Char(36)
+  createdAt        DateTime       @default(now()) @db.DateTime(3)
 
   equipment      Equipment?      @relation(fields: [equipmentId], references: [id])
   serviceRequest ServiceRequest? @relation(fields: [serviceRequestId], references: [id])
@@ -356,14 +356,14 @@ enum PriceType {
 }
 
 model ServiceCategory {
-  id                  String             @id @default(uuid()) @db.Uuid
-  businessId          String             @db.Uuid
-  equipmentCategoryId String?            @db.Uuid
-  name                String
+  id                  String             @id @default(uuid()) @db.Char(36)
+  businessId          String             @db.Char(36)
+  equipmentCategoryId String?            @db.Char(36)
+  name                String @db.Text
   slug                String
-  description         String             @default("")
-  icon                String             @default("wrench")
-  imageUrl            String?
+  description         String             @default("") @db.Text
+  icon                String             @default("wrench") @db.Text
+  imageUrl            String? @db.Text
   isActive            Boolean            @default(true)
   sortOrder           Int                @default(0)
   equipmentCategory   EquipmentCategory? @relation(fields: [equipmentCategoryId], references: [id])
@@ -373,8 +373,8 @@ model ServiceCategory {
 }
 
 model Skill {
-  id          String            @id @default(uuid()) @db.Uuid
-  businessId  String            @db.Uuid
+  id          String            @id @default(uuid()) @db.Char(36)
+  businessId  String            @db.Char(36)
   name        String
   services    ServiceSkill[]
   technicians TechnicianSkill[]
@@ -383,24 +383,24 @@ model Skill {
 }
 
 model Service {
-  id               String          @id @default(uuid()) @db.Uuid
-  businessId       String          @db.Uuid
-  categoryId       String          @db.Uuid
-  name             String
+  id               String          @id @default(uuid()) @db.Char(36)
+  businessId       String          @db.Char(36)
+  categoryId       String          @db.Char(36)
+  name             String @db.Text
   slug             String
-  description      String          @default("")
+  description      String          @default("") @db.Text
   durationMinutes  Int             @default(60)
   priceType        PriceType       @default(ON_INSPECTION)
   price            Int?
   bookingMethod    BookingMethod   @default(CONFIRMATION_REQUIRED)
   bookingSuspended Boolean         @default(false)
-  suspendedReason  String?
-  serviceMethods   ServiceMethod[] @default([WORKSHOP])
+  suspendedReason  String? @db.Text
+  serviceMethods   Json            @default("[\"WORKSHOP\"]") // ServiceMethod[]
   warrantyDays     Int?
   isPublished      Boolean         @default(true)
   sortOrder        Int             @default(0)
-  createdAt        DateTime        @default(now()) @db.Timestamptz(6)
-  updatedAt        DateTime        @updatedAt @db.Timestamptz(6)
+  createdAt        DateTime        @default(now()) @db.DateTime(3)
+  updatedAt        DateTime        @updatedAt @db.DateTime(3)
 
   category         ServiceCategory   @relation(fields: [categoryId], references: [id])
   skills           ServiceSkill[]
@@ -412,8 +412,8 @@ model Service {
 }
 
 model ServiceSkill {
-  serviceId String  @db.Uuid
-  skillId   String  @db.Uuid
+  serviceId String  @db.Char(36)
+  skillId   String  @db.Char(36)
   service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   skill     Skill   @relation(fields: [skillId], references: [id], onDelete: Cascade)
 
@@ -422,37 +422,37 @@ model ServiceSkill {
 
 /// Weekly working schedule of the business. weekday: 0 = Sunday … 6 = Saturday.
 model WorkingHours {
-  id         String  @id @default(uuid()) @db.Uuid
-  businessId String  @db.Uuid
+  id         String  @id @default(uuid()) @db.Char(36)
+  businessId String  @db.Char(36)
   weekday    Int
-  opensAt    String  @default("08:00")
-  closesAt   String  @default("17:00")
+  opensAt    String  @default("08:00") @db.Text
+  closesAt   String  @default("17:00") @db.Text
   isClosed   Boolean @default(false)
 
   @@unique([businessId, weekday])
 }
 
 model Holiday {
-  id         String   @id @default(uuid()) @db.Uuid
-  businessId String   @db.Uuid
+  id         String   @id @default(uuid()) @db.Char(36)
+  businessId String   @db.Char(36)
   date       DateTime @db.Date
-  name       String
+  name       String @db.Text
 
   @@unique([businessId, date])
 }
 
 model Technician {
-  id             String   @id @default(uuid()) @db.Uuid
-  businessId     String   @db.Uuid
-  userId         String   @unique @db.Uuid
+  id             String   @id @default(uuid()) @db.Char(36)
+  businessId     String   @db.Char(36)
+  userId         String   @unique @db.Char(36)
   code           String
-  displayName    String
-  phone          String?
+  displayName    String @db.Text
+  phone          String? @db.Text
   maxJobsPerDay  Int      @default(8)
   doesOnSite     Boolean  @default(true)
-  color          String   @default("#2563eb")
+  color          String   @default("#2563eb") @db.Text
   isActive       Boolean  @default(true)
-  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @db.DateTime(3)
 
   user         User                     @relation(fields: [userId], references: [id])
   skills       TechnicianSkill[]
@@ -465,8 +465,8 @@ model Technician {
 }
 
 model TechnicianSkill {
-  technicianId String     @db.Uuid
-  skillId      String     @db.Uuid
+  technicianId String     @db.Char(36)
+  skillId      String     @db.Char(36)
   technician   Technician @relation(fields: [technicianId], references: [id], onDelete: Cascade)
   skill        Skill      @relation(fields: [skillId], references: [id], onDelete: Cascade)
 
@@ -475,12 +475,12 @@ model TechnicianSkill {
 
 /// Time a technician is NOT available (leave, training, sick).
 model TechnicianAvailability {
-  id           String     @id @default(uuid()) @db.Uuid
-  businessId   String     @db.Uuid
-  technicianId String     @db.Uuid
-  startsAt     DateTime   @db.Timestamptz(6)
-  endsAt       DateTime   @db.Timestamptz(6)
-  reason       String     @default("Unavailable")
+  id           String     @id @default(uuid()) @db.Char(36)
+  businessId   String     @db.Char(36)
+  technicianId String     @db.Char(36)
+  startsAt     DateTime   @db.DateTime(3)
+  endsAt       DateTime   @db.DateTime(3)
+  reason       String     @default("Unavailable") @db.Text
   technician   Technician @relation(fields: [technicianId], references: [id], onDelete: Cascade)
 
   @@index([technicianId, startsAt])
@@ -513,28 +513,28 @@ enum RequestSource {
 }
 
 model ServiceRequest {
-  id                 String               @id @default(uuid()) @db.Uuid
-  businessId         String               @db.Uuid
+  id                 String               @id @default(uuid()) @db.Char(36)
+  businessId         String               @db.Char(36)
   number             String
-  customerId         String               @db.Uuid
-  equipmentId        String               @db.Uuid
-  serviceId          String               @db.Uuid
-  problemDescription String
+  customerId         String               @db.Char(36)
+  equipmentId        String               @db.Char(36)
+  serviceId          String               @db.Char(36)
+  problemDescription String @db.Text
   preferredDate      DateTime?            @db.Date
-  preferredTime      String?
+  preferredTime      String? @db.Text
   serviceMethod      ServiceMethod
-  serviceLocation    String               @default("")
-  comments           String               @default("")
+  serviceLocation    String               @default("") @db.Text
+  comments           String               @default("") @db.Text
   bookingMethod      BookingMethod
   priority           Priority             @default(NORMAL)
   status             ServiceRequestStatus @default(NEW)
   source             RequestSource        @default(PORTAL)
-  assignedToId       String?              @db.Uuid
+  assignedToId       String?              @db.Char(36)
   warrantyFlag       Boolean              @default(false)
-  rejectionReason    String?
-  createdById        String               @db.Uuid
-  createdAt          DateTime             @default(now()) @db.Timestamptz(6)
-  updatedAt          DateTime             @updatedAt @db.Timestamptz(6)
+  rejectionReason    String? @db.Text
+  createdById        String               @db.Char(36)
+  createdAt          DateTime             @default(now()) @db.DateTime(3)
+  updatedAt          DateTime             @updatedAt @db.DateTime(3)
 
   customer       Customer        @relation(fields: [customerId], references: [id])
   equipment      Equipment       @relation(fields: [equipmentId], references: [id])
@@ -564,23 +564,23 @@ enum AppointmentStatus {
 /// blockStart/blockEnd include travel buffers; an exclusion constraint (see migration)
 /// prevents overlapping blocking appointments for the same technician.
 model Appointment {
-  id                 String            @id @default(uuid()) @db.Uuid
-  businessId         String            @db.Uuid
+  id                 String            @id @default(uuid()) @db.Char(36)
+  businessId         String            @db.Char(36)
   number             String
-  serviceRequestId   String            @db.Uuid
-  customerId         String            @db.Uuid
-  technicianId       String?           @db.Uuid
-  startsAt           DateTime          @db.Timestamptz(6)
-  endsAt             DateTime          @db.Timestamptz(6)
-  blockStart         DateTime          @db.Timestamptz(6)
-  blockEnd           DateTime          @db.Timestamptz(6)
+  serviceRequestId   String            @db.Char(36)
+  customerId         String            @db.Char(36)
+  technicianId       String?           @db.Char(36)
+  startsAt           DateTime          @db.DateTime(3)
+  endsAt             DateTime          @db.DateTime(3)
+  blockStart         DateTime          @db.DateTime(3)
+  blockEnd           DateTime          @db.DateTime(3)
   serviceMethod      ServiceMethod
   status             AppointmentStatus @default(PROPOSED)
-  notes              String            @default("")
-  createdById        String            @db.Uuid
-  customerResponseAt DateTime?         @db.Timestamptz(6)
-  createdAt          DateTime          @default(now()) @db.Timestamptz(6)
-  updatedAt          DateTime          @updatedAt @db.Timestamptz(6)
+  notes              String            @default("") @db.Text
+  createdById        String            @db.Char(36)
+  customerResponseAt DateTime?         @db.DateTime(3)
+  createdAt          DateTime          @default(now()) @db.DateTime(3)
+  updatedAt          DateTime          @updatedAt @db.DateTime(3)
 
   serviceRequest ServiceRequest @relation(fields: [serviceRequestId], references: [id])
   customer       Customer       @relation(fields: [customerId], references: [id])
@@ -610,52 +610,52 @@ enum JobCardStatus {
 }
 
 model JobCard {
-  id                     String        @id @default(uuid()) @db.Uuid
-  businessId             String        @db.Uuid
+  id                     String        @id @default(uuid()) @db.Char(36)
+  businessId             String        @db.Char(36)
   number                 String
-  serviceRequestId       String?       @unique @db.Uuid
-  customerId             String        @db.Uuid
-  equipmentId            String        @db.Uuid
-  serviceId              String        @db.Uuid
+  serviceRequestId       String?       @unique @db.Char(36)
+  customerId             String        @db.Char(36)
+  equipmentId            String        @db.Char(36)
+  serviceId              String        @db.Char(36)
   status                 JobCardStatus @default(EQUIPMENT_RECEIVED)
   priority               Priority      @default(NORMAL)
   serviceMethod          ServiceMethod @default(WORKSHOP)
-  serviceLocation        String        @default("")
-  receivedAt             DateTime      @default(now()) @db.Timestamptz(6)
-  expectedCompletionAt   DateTime?     @db.Timestamptz(6)
+  serviceLocation        String        @default("") @db.Text
+  receivedAt             DateTime      @default(now()) @db.DateTime(3)
+  expectedCompletionAt   DateTime?     @db.DateTime(3)
   // B. Receiving inspection
-  receivingCondition     String        @default("")
-  visibleDamage          String        @default("")
-  accessoriesReceived    String        @default("")
-  customerComplaint      String        @default("")
-  customerRemarks        String        @default("")
+  receivingCondition     String        @default("") @db.Text
+  visibleDamage          String        @default("") @db.Text
+  accessoriesReceived    String        @default("") @db.Text
+  customerComplaint      String        @default("") @db.Text
+  customerRemarks        String        @default("") @db.Text
   meterReadingIn         Int?
   // C. Diagnosis
-  identifiedFaults       String        @default("")
-  probableCause          String        @default("")
-  recommendedRepair      String        @default("")
-  requiredParts          String        @default("")
+  identifiedFaults       String        @default("") @db.Text
+  probableCause          String        @default("") @db.Text
+  recommendedRepair      String        @default("") @db.Text
+  requiredParts          String        @default("") @db.Text
   estimatedLabourMinutes Int?
   // D. Work execution
-  workPerformed          String        @default("")
-  technicianRemarks      String        @default("")
-  workStartedAt          DateTime?     @db.Timestamptz(6)
-  workCompletedAt        DateTime?     @db.Timestamptz(6)
+  workPerformed          String        @default("") @db.Text
+  technicianRemarks      String        @default("") @db.Text
+  workStartedAt          DateTime?     @db.DateTime(3)
+  workCompletedAt        DateTime?     @db.DateTime(3)
   // E. Testing and completion
-  testingProcedure       String        @default("")
-  testResults            String        @default("")
-  qualityApprovedById    String?       @db.Uuid
-  qualityApprovedAt      DateTime?     @db.Timestamptz(6)
-  qualityRemarks         String        @default("")
-  completionRemarks      String        @default("")
-  handoverTo             String        @default("")
-  handoverAt             DateTime?     @db.Timestamptz(6)
-  customerConfirmedAt    DateTime?     @db.Timestamptz(6)
+  testingProcedure       String        @default("") @db.Text
+  testResults            String        @default("") @db.Text
+  qualityApprovedById    String?       @db.Char(36)
+  qualityApprovedAt      DateTime?     @db.DateTime(3)
+  qualityRemarks         String        @default("") @db.Text
+  completionRemarks      String        @default("") @db.Text
+  handoverTo             String        @default("") @db.Text
+  handoverAt             DateTime?     @db.DateTime(3)
+  customerConfirmedAt    DateTime?     @db.DateTime(3)
   isWarrantyJob          Boolean       @default(false)
-  createdById            String        @db.Uuid
-  closedAt               DateTime?     @db.Timestamptz(6)
-  createdAt              DateTime      @default(now()) @db.Timestamptz(6)
-  updatedAt              DateTime      @updatedAt @db.Timestamptz(6)
+  createdById            String        @db.Char(36)
+  closedAt               DateTime?     @db.DateTime(3)
+  createdAt              DateTime      @default(now()) @db.DateTime(3)
+  updatedAt              DateTime      @updatedAt @db.DateTime(3)
 
   serviceRequest ServiceRequest?    @relation(fields: [serviceRequestId], references: [id])
   customer       Customer           @relation(fields: [customerId], references: [id])
@@ -679,14 +679,14 @@ model JobCard {
 }
 
 model JobAssignment {
-  id           String     @id @default(uuid()) @db.Uuid
-  jobCardId    String     @db.Uuid
-  technicianId String     @db.Uuid
+  id           String     @id @default(uuid()) @db.Char(36)
+  jobCardId    String     @db.Char(36)
+  technicianId String     @db.Char(36)
   isLead       Boolean    @default(false)
-  assignedById String     @db.Uuid
-  assignedAt   DateTime   @default(now()) @db.Timestamptz(6)
-  acceptedAt   DateTime?  @db.Timestamptz(6)
-  removedAt    DateTime?  @db.Timestamptz(6)
+  assignedById String     @db.Char(36)
+  assignedAt   DateTime   @default(now()) @db.DateTime(3)
+  acceptedAt   DateTime?  @db.DateTime(3)
+  removedAt    DateTime?  @db.DateTime(3)
   jobCard      JobCard    @relation(fields: [jobCardId], references: [id])
   technician   Technician @relation(fields: [technicianId], references: [id])
 
@@ -703,24 +703,24 @@ enum InspectionResponseType {
 }
 
 model InspectionTemplate {
-  id                  String                   @id @default(uuid()) @db.Uuid
-  businessId          String                   @db.Uuid
-  equipmentCategoryId String                   @db.Uuid
-  name                String
+  id                  String                   @id @default(uuid()) @db.Char(36)
+  businessId          String                   @db.Char(36)
+  equipmentCategoryId String                   @db.Char(36)
+  name                String @db.Text
   isActive            Boolean                  @default(true)
-  createdAt           DateTime                 @default(now()) @db.Timestamptz(6)
+  createdAt           DateTime                 @default(now()) @db.DateTime(3)
   equipmentCategory   EquipmentCategory        @relation(fields: [equipmentCategoryId], references: [id])
   items               InspectionTemplateItem[]
   inspections         Inspection[]
 }
 
 model InspectionTemplateItem {
-  id           String                 @id @default(uuid()) @db.Uuid
-  templateId   String                 @db.Uuid
-  section      String                 @default("General")
-  label        String
+  id           String                 @id @default(uuid()) @db.Char(36)
+  templateId   String                 @db.Char(36)
+  section      String                 @default("General") @db.Text
+  label        String @db.Text
   responseType InspectionResponseType
-  unit         String?
+  unit         String? @db.Text
   required     Boolean                @default(false)
   sortOrder    Int                    @default(0)
   isActive     Boolean                @default(true)
@@ -729,15 +729,15 @@ model InspectionTemplateItem {
 }
 
 model Inspection {
-  id           String             @id @default(uuid()) @db.Uuid
-  businessId   String             @db.Uuid
-  jobCardId    String             @db.Uuid
-  templateId   String?            @db.Uuid
-  technicianId String?            @db.Uuid
-  summary      String             @default("")
-  remarks      String             @default("")
-  startedAt    DateTime           @default(now()) @db.Timestamptz(6)
-  completedAt  DateTime?          @db.Timestamptz(6)
+  id           String             @id @default(uuid()) @db.Char(36)
+  businessId   String             @db.Char(36)
+  jobCardId    String             @db.Char(36)
+  templateId   String?            @db.Char(36)
+  technicianId String?            @db.Char(36)
+  summary      String             @default("") @db.Text
+  remarks      String             @default("") @db.Text
+  startedAt    DateTime           @default(now()) @db.DateTime(3)
+  completedAt  DateTime?          @db.DateTime(3)
   jobCard      JobCard            @relation(fields: [jobCardId], references: [id])
   template     InspectionTemplate? @relation(fields: [templateId], references: [id])
   technician   Technician?        @relation(fields: [technicianId], references: [id])
@@ -746,17 +746,17 @@ model Inspection {
 }
 
 model InspectionResult {
-  id             String                  @id @default(uuid()) @db.Uuid
-  inspectionId   String                  @db.Uuid
-  templateItemId String?                 @db.Uuid
-  section        String
-  label          String
+  id             String                  @id @default(uuid()) @db.Char(36)
+  inspectionId   String                  @db.Char(36)
+  templateItemId String?                 @db.Char(36)
+  section        String @db.Text
+  label          String @db.Text
   responseType   InspectionResponseType
   /// PASS/FAIL, NORMAL/ABNORMAL, text value
-  value          String?
+  value          String? @db.Text
   numericValue   Float?
-  unit           String?
-  comment        String                  @default("")
+  unit           String? @db.Text
+  comment        String                  @default("") @db.Text
   inspection     Inspection              @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
   templateItem   InspectionTemplateItem? @relation(fields: [templateItemId], references: [id])
 
@@ -764,16 +764,16 @@ model InspectionResult {
 }
 
 model JobActivity {
-  id         String   @id @default(uuid()) @db.Uuid
-  businessId String   @db.Uuid
-  jobCardId  String   @db.Uuid
-  userId     String?  @db.Uuid
-  type       String
-  message    String
+  id         String   @id @default(uuid()) @db.Char(36)
+  businessId String   @db.Char(36)
+  jobCardId  String   @db.Char(36)
+  userId     String?  @db.Char(36)
+  type       String @db.Text
+  message    String @db.Text
   data       Json?
   /// Visible to the customer in the portal timeline
   isPublic   Boolean  @default(false)
-  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @db.DateTime(3)
   jobCard    JobCard  @relation(fields: [jobCardId], references: [id])
 
   @@index([jobCardId, createdAt])
@@ -781,15 +781,15 @@ model JobActivity {
 
 /// Generic status history for every controlled entity (request, appointment, job, quotation, invoice).
 model StatusHistory {
-  id          String   @id @default(uuid()) @db.Uuid
-  businessId  String   @db.Uuid
+  id          String   @id @default(uuid()) @db.Char(36)
+  businessId  String   @db.Char(36)
   entityType  String
-  entityId    String   @db.Uuid
-  fromStatus  String?
-  toStatus    String
-  changedById String?  @db.Uuid
-  note        String   @default("")
-  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  entityId    String   @db.Char(36)
+  fromStatus  String? @db.Text
+  toStatus    String @db.Text
+  changedById String?  @db.Char(36)
+  note        String   @default("") @db.Text
+  createdAt   DateTime @default(now()) @db.DateTime(3)
 
   @@index([entityType, entityId, createdAt])
 }
@@ -816,39 +816,39 @@ enum LineKind {
 
 /// Each revision is its own row: same number, increasing version. Older versions become SUPERSEDED.
 model Quotation {
-  id                      String          @id @default(uuid()) @db.Uuid
-  businessId              String          @db.Uuid
+  id                      String          @id @default(uuid()) @db.Char(36)
+  businessId              String          @db.Char(36)
   number                  String
   version                 Int             @default(1)
-  previousVersionId       String?         @unique @db.Uuid
-  jobCardId               String          @db.Uuid
-  customerId              String          @db.Uuid
-  equipmentId             String          @db.Uuid
+  previousVersionId       String?         @unique @db.Char(36)
+  jobCardId               String          @db.Char(36)
+  customerId              String          @db.Char(36)
+  equipmentId             String          @db.Char(36)
   status                  QuotationStatus @default(DRAFT)
-  findings                String          @default("")
-  recommendedRepairs      String          @default("")
-  notes                   String          @default("")
-  currency                String          @default("MVR")
+  findings                String          @default("") @db.Text
+  recommendedRepairs      String          @default("") @db.Text
+  notes                   String          @default("") @db.Text
+  currency                String          @default("MVR") @db.Text
   subtotal                Int             @default(0)
   labourTotal             Int             @default(0)
   partsTotal              Int             @default(0)
   otherTotal              Int             @default(0)
   discount                Int             @default(0)
   discountTotal           Int             @default(0)
-  taxName                 String          @default("GST")
+  taxName                 String          @default("GST") @db.Text
   taxRateBps              Int             @default(0)
   pricesIncludeTax        Boolean         @default(false)
   taxTotal                Int             @default(0)
   total                   Int             @default(0)
   validUntil              DateTime?       @db.Date
   estimatedCompletionDate DateTime?       @db.Date
-  sentAt                  DateTime?       @db.Timestamptz(6)
-  respondedAt             DateTime?       @db.Timestamptz(6)
-  respondedById           String?         @db.Uuid
-  customerRemarks         String          @default("")
-  createdById             String          @db.Uuid
-  createdAt               DateTime        @default(now()) @db.Timestamptz(6)
-  updatedAt               DateTime        @updatedAt @db.Timestamptz(6)
+  sentAt                  DateTime?       @db.DateTime(3)
+  respondedAt             DateTime?       @db.DateTime(3)
+  respondedById           String?         @db.Char(36)
+  customerRemarks         String          @default("") @db.Text
+  createdById             String          @db.Char(36)
+  createdAt               DateTime        @default(now()) @db.DateTime(3)
+  updatedAt               DateTime        @updatedAt @db.DateTime(3)
 
   previousVersion Quotation?      @relation("QuotationRevisions", fields: [previousVersionId], references: [id])
   nextVersion     Quotation?      @relation("QuotationRevisions")
@@ -864,11 +864,11 @@ model Quotation {
 }
 
 model QuotationItem {
-  id              String         @id @default(uuid()) @db.Uuid
-  quotationId     String         @db.Uuid
+  id              String         @id @default(uuid()) @db.Char(36)
+  quotationId     String         @db.Char(36)
   kind            LineKind
-  inventoryItemId String?        @db.Uuid
-  description     String
+  inventoryItemId String?        @db.Char(36)
+  description     String @db.Text
   quantity        Decimal        @db.Decimal(12, 3)
   unitPrice       Int
   discount        Int            @default(0)
@@ -882,15 +882,15 @@ model QuotationItem {
 // ───────────────────────── Inventory and purchasing ─────────────────────────
 
 model Supplier {
-  id         String          @id @default(uuid()) @db.Uuid
-  businessId String          @db.Uuid
+  id         String          @id @default(uuid()) @db.Char(36)
+  businessId String          @db.Char(36)
   name       String
-  contact    String          @default("")
-  phone      String          @default("")
-  email      String          @default("")
-  address    String          @default("")
+  contact    String          @default("") @db.Text
+  phone      String          @default("") @db.Text
+  email      String          @default("") @db.Text
+  address    String          @default("") @db.Text
   isActive   Boolean         @default(true)
-  createdAt  DateTime        @default(now()) @db.Timestamptz(6)
+  createdAt  DateTime        @default(now()) @db.DateTime(3)
   items      InventoryItem[]
   purchases  Purchase[]
 
@@ -898,24 +898,24 @@ model Supplier {
 }
 
 model InventoryItem {
-  id                  String    @id @default(uuid()) @db.Uuid
-  businessId          String    @db.Uuid
+  id                  String    @id @default(uuid()) @db.Char(36)
+  businessId          String    @db.Char(36)
   sku                 String
   description         String
-  category            String    @default("Spare part")
-  brand               String    @default("")
-  compatibleEquipment String    @default("")
-  supplierId          String?   @db.Uuid
-  unit                String    @default("pcs")
+  category            String    @default("Spare part") @db.Text
+  brand               String    @default("") @db.Text
+  compatibleEquipment String    @default("") @db.Text
+  supplierId          String?   @db.Char(36)
+  unit                String    @default("pcs") @db.Text
   purchasePrice       Int       @default(0)
   sellingPrice        Int       @default(0)
   currentStock        Decimal   @default(0) @db.Decimal(12, 3)
   minimumStock        Decimal   @default(0) @db.Decimal(12, 3)
-  storageLocation     String    @default("")
+  storageLocation     String    @default("") @db.Text
   isConsumable        Boolean   @default(false)
   isActive            Boolean   @default(true)
-  createdAt           DateTime  @default(now()) @db.Timestamptz(6)
-  updatedAt           DateTime  @updatedAt @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @db.DateTime(3)
+  updatedAt           DateTime  @updatedAt @db.DateTime(3)
 
   supplier       Supplier?          @relation(fields: [supplierId], references: [id])
   transactions   StockTransaction[]
@@ -936,18 +936,18 @@ enum PurchaseStatus {
 }
 
 model Purchase {
-  id          String         @id @default(uuid()) @db.Uuid
-  businessId  String         @db.Uuid
+  id          String         @id @default(uuid()) @db.Char(36)
+  businessId  String         @db.Char(36)
   number      String
-  supplierId  String         @db.Uuid
+  supplierId  String         @db.Char(36)
   status      PurchaseStatus @default(ORDERED)
-  supplierRef String         @default("")
-  orderedAt   DateTime       @default(now()) @db.Timestamptz(6)
-  receivedAt  DateTime?      @db.Timestamptz(6)
+  supplierRef String         @default("") @db.Text
+  orderedAt   DateTime       @default(now()) @db.DateTime(3)
+  receivedAt  DateTime?      @db.DateTime(3)
   total       Int            @default(0)
-  notes       String         @default("")
-  createdById String         @db.Uuid
-  createdAt   DateTime       @default(now()) @db.Timestamptz(6)
+  notes       String         @default("") @db.Text
+  createdById String         @db.Char(36)
+  createdAt   DateTime       @default(now()) @db.DateTime(3)
   supplier    Supplier       @relation(fields: [supplierId], references: [id])
   items       PurchaseItem[]
   stockMoves  StockTransaction[]
@@ -956,9 +956,9 @@ model Purchase {
 }
 
 model PurchaseItem {
-  id               String        @id @default(uuid()) @db.Uuid
-  purchaseId       String        @db.Uuid
-  inventoryItemId  String        @db.Uuid
+  id               String        @id @default(uuid()) @db.Char(36)
+  purchaseId       String        @db.Char(36)
+  inventoryItemId  String        @db.Char(36)
   quantity         Decimal       @db.Decimal(12, 3)
   receivedQuantity Decimal       @default(0) @db.Decimal(12, 3)
   unitCost         Int
@@ -978,19 +978,19 @@ enum StockTransactionType {
 
 /// Append-only stock ledger. quantity is signed (+ in, - out). Never updated or deleted.
 model StockTransaction {
-  id              String               @id @default(uuid()) @db.Uuid
-  businessId      String               @db.Uuid
-  inventoryItemId String               @db.Uuid
+  id              String               @id @default(uuid()) @db.Char(36)
+  businessId      String               @db.Char(36)
+  inventoryItemId String               @db.Char(36)
   type            StockTransactionType
   quantity        Decimal              @db.Decimal(12, 3)
   unitCost        Int                  @default(0)
   balanceAfter    Decimal              @db.Decimal(12, 3)
-  jobCardId       String?              @db.Uuid
-  purchaseId      String?              @db.Uuid
-  reference       String               @default("")
-  reason          String               @default("")
-  createdById     String               @db.Uuid
-  createdAt       DateTime             @default(now()) @db.Timestamptz(6)
+  jobCardId       String?              @db.Char(36)
+  purchaseId      String?              @db.Char(36)
+  reference       String               @default("") @db.Text
+  reason          String               @default("") @db.Text
+  createdById     String               @db.Char(36)
+  createdAt       DateTime             @default(now()) @db.DateTime(3)
   inventoryItem   InventoryItem        @relation(fields: [inventoryItemId], references: [id])
   jobCard         JobCard?             @relation(fields: [jobCardId], references: [id])
   purchase        Purchase?            @relation(fields: [purchaseId], references: [id])
@@ -1002,20 +1002,20 @@ model StockTransaction {
 
 /// Parts and consumables used on a job (linked to the stock ledger entry).
 model JobPart {
-  id                 String            @id @default(uuid()) @db.Uuid
-  businessId         String            @db.Uuid
-  jobCardId          String            @db.Uuid
-  inventoryItemId    String?           @db.Uuid
-  description        String
+  id                 String            @id @default(uuid()) @db.Char(36)
+  businessId         String            @db.Char(36)
+  jobCardId          String            @db.Char(36)
+  inventoryItemId    String?           @db.Char(36)
+  description        String @db.Text
   quantity           Decimal           @db.Decimal(12, 3)
   unitPrice          Int
   chargeable         Boolean           @default(true)
   /// Set when the part was covered by the approved quotation.
-  quotationItemId    String?           @db.Uuid
-  stockTransactionId String?           @unique @db.Uuid
-  recordedById       String            @db.Uuid
-  returnedAt         DateTime?         @db.Timestamptz(6)
-  createdAt          DateTime          @default(now()) @db.Timestamptz(6)
+  quotationItemId    String?           @db.Char(36)
+  stockTransactionId String?           @unique @db.Char(36)
+  recordedById       String            @db.Char(36)
+  returnedAt         DateTime?         @db.DateTime(3)
+  createdAt          DateTime          @default(now()) @db.DateTime(3)
   jobCard            JobCard           @relation(fields: [jobCardId], references: [id])
   inventoryItem      InventoryItem?    @relation(fields: [inventoryItemId], references: [id])
   stockTransaction   StockTransaction? @relation(fields: [stockTransactionId], references: [id])
@@ -1040,23 +1040,23 @@ enum PaymentStatus {
 }
 
 model Invoice {
-  id               String        @id @default(uuid()) @db.Uuid
-  businessId       String        @db.Uuid
+  id               String        @id @default(uuid()) @db.Char(36)
+  businessId       String        @db.Char(36)
   number           String?
-  jobCardId        String?       @db.Uuid
-  quotationId      String?       @db.Uuid
-  customerId       String        @db.Uuid
-  equipmentId      String?       @db.Uuid
+  jobCardId        String?       @db.Char(36)
+  quotationId      String?       @db.Char(36)
+  customerId       String        @db.Char(36)
+  equipmentId      String?       @db.Char(36)
   status           InvoiceStatus @default(DRAFT)
   paymentStatus    PaymentStatus @default(UNPAID)
-  currency         String        @default("MVR")
+  currency         String        @default("MVR") @db.Text
   subtotal         Int           @default(0)
   labourTotal      Int           @default(0)
   partsTotal       Int           @default(0)
   otherTotal       Int           @default(0)
   discount         Int           @default(0)
   discountTotal    Int           @default(0)
-  taxName          String        @default("GST")
+  taxName          String        @default("GST") @db.Text
   taxRateBps       Int           @default(0)
   pricesIncludeTax Boolean       @default(false)
   taxTotal         Int           @default(0)
@@ -1064,15 +1064,15 @@ model Invoice {
   amountPaid       Int           @default(0)
   amountRefunded   Int           @default(0)
   balance          Int           @default(0)
-  notes            String        @default("")
-  issuedAt         DateTime?     @db.Timestamptz(6)
+  notes            String        @default("") @db.Text
+  issuedAt         DateTime?     @db.DateTime(3)
   dueAt            DateTime?     @db.Date
-  voidedAt         DateTime?     @db.Timestamptz(6)
-  voidedById       String?       @db.Uuid
-  voidReason       String?
-  createdById      String        @db.Uuid
-  createdAt        DateTime      @default(now()) @db.Timestamptz(6)
-  updatedAt        DateTime      @updatedAt @db.Timestamptz(6)
+  voidedAt         DateTime?     @db.DateTime(3)
+  voidedById       String?       @db.Char(36)
+  voidReason       String? @db.Text
+  createdById      String        @db.Char(36)
+  createdAt        DateTime      @default(now()) @db.DateTime(3)
+  updatedAt        DateTime      @updatedAt @db.DateTime(3)
 
   jobCard   JobCard?      @relation(fields: [jobCardId], references: [id])
   quotation Quotation?    @relation(fields: [quotationId], references: [id])
@@ -1089,11 +1089,11 @@ model Invoice {
 }
 
 model InvoiceItem {
-  id              String         @id @default(uuid()) @db.Uuid
-  invoiceId       String         @db.Uuid
+  id              String         @id @default(uuid()) @db.Char(36)
+  invoiceId       String         @db.Char(36)
   kind            LineKind
-  inventoryItemId String?        @db.Uuid
-  description     String
+  inventoryItemId String?        @db.Char(36)
+  description     String @db.Text
   quantity        Decimal        @db.Decimal(12, 3)
   unitPrice       Int
   discount        Int            @default(0)
@@ -1105,10 +1105,10 @@ model InvoiceItem {
 }
 
 model PaymentMethod {
-  id         String  @id @default(uuid()) @db.Uuid
-  businessId String  @db.Uuid
+  id         String  @id @default(uuid()) @db.Char(36)
+  businessId String  @db.Char(36)
   code       String
-  name       String
+  name       String @db.Text
   isActive   Boolean @default(true)
   sortOrder  Int     @default(0)
 
@@ -1122,23 +1122,23 @@ enum PaymentRecordStatus {
 
 /// Payments are never deleted. A wrong payment is REVERSED (with reason and user) and re-entered.
 model Payment {
-  id             String              @id @default(uuid()) @db.Uuid
-  businessId     String              @db.Uuid
+  id             String              @id @default(uuid()) @db.Char(36)
+  businessId     String              @db.Char(36)
   receiptNumber  String
-  invoiceId      String              @db.Uuid
+  invoiceId      String              @db.Char(36)
   amount         Int
-  currency       String              @default("MVR")
-  method         String
-  reference      String              @default("")
+  currency       String              @default("MVR") @db.Text
+  method         String @db.Text
+  reference      String              @default("") @db.Text
   isAdvance      Boolean             @default(false)
   status         PaymentRecordStatus @default(VALID)
-  receivedAt     DateTime            @default(now()) @db.Timestamptz(6)
-  receivedById   String              @db.Uuid
-  reversedAt     DateTime?           @db.Timestamptz(6)
-  reversedById   String?             @db.Uuid
-  reversalReason String?
-  notes          String              @default("")
-  createdAt      DateTime            @default(now()) @db.Timestamptz(6)
+  receivedAt     DateTime            @default(now()) @db.DateTime(3)
+  receivedById   String              @db.Char(36)
+  reversedAt     DateTime?           @db.DateTime(3)
+  reversedById   String?             @db.Char(36)
+  reversalReason String? @db.Text
+  notes          String              @default("") @db.Text
+  createdAt      DateTime            @default(now()) @db.DateTime(3)
   invoice        Invoice             @relation(fields: [invoiceId], references: [id])
   refunds        Refund[]
 
@@ -1148,16 +1148,16 @@ model Payment {
 }
 
 model Refund {
-  id          String   @id @default(uuid()) @db.Uuid
-  businessId  String   @db.Uuid
-  invoiceId   String   @db.Uuid
-  paymentId   String?  @db.Uuid
+  id          String   @id @default(uuid()) @db.Char(36)
+  businessId  String   @db.Char(36)
+  invoiceId   String   @db.Char(36)
+  paymentId   String?  @db.Char(36)
   amount      Int
-  method      String
-  reference   String   @default("")
-  reason      String
-  refundedAt  DateTime @default(now()) @db.Timestamptz(6)
-  createdById String   @db.Uuid
+  method      String @db.Text
+  reference   String   @default("") @db.Text
+  reason      String @db.Text
+  refundedAt  DateTime @default(now()) @db.DateTime(3)
+  createdById String   @db.Char(36)
   invoice     Invoice  @relation(fields: [invoiceId], references: [id])
   payment     Payment? @relation(fields: [paymentId], references: [id])
 
@@ -1179,20 +1179,20 @@ enum WarrantyStatus {
 }
 
 model Warranty {
-  id                String          @id @default(uuid()) @db.Uuid
-  businessId        String          @db.Uuid
-  jobCardId         String          @db.Uuid
-  customerId        String          @db.Uuid
-  equipmentId       String          @db.Uuid
+  id                String          @id @default(uuid()) @db.Char(36)
+  businessId        String          @db.Char(36)
+  jobCardId         String          @db.Char(36)
+  customerId        String          @db.Char(36)
+  equipmentId       String          @db.Char(36)
   type              WarrantyType
   startsOn          DateTime        @db.Date
   endsOn            DateTime        @db.Date
-  coveredComponents String
-  conditions        String          @default("")
+  coveredComponents String @db.Text
+  conditions        String          @default("") @db.Text
   status            WarrantyStatus  @default(ACTIVE)
-  expiryNotifiedAt  DateTime?       @db.Timestamptz(6)
-  createdById       String          @db.Uuid
-  createdAt         DateTime        @default(now()) @db.Timestamptz(6)
+  expiryNotifiedAt  DateTime?       @db.DateTime(3)
+  createdById       String          @db.Char(36)
+  createdAt         DateTime        @default(now()) @db.DateTime(3)
   jobCard           JobCard         @relation(fields: [jobCardId], references: [id])
   customer          Customer        @relation(fields: [customerId], references: [id])
   equipment         Equipment       @relation(fields: [equipmentId], references: [id])
@@ -1210,15 +1210,15 @@ enum WarrantyClaimStatus {
 
 /// Claims are flagged automatically but always decided by a person after inspection.
 model WarrantyClaim {
-  id               String              @id @default(uuid()) @db.Uuid
-  businessId       String              @db.Uuid
-  warrantyId       String              @db.Uuid
-  serviceRequestId String              @db.Uuid
+  id               String              @id @default(uuid()) @db.Char(36)
+  businessId       String              @db.Char(36)
+  warrantyId       String              @db.Char(36)
+  serviceRequestId String              @db.Char(36)
   status           WarrantyClaimStatus @default(FLAGGED)
-  reviewedById     String?             @db.Uuid
-  reviewedAt       DateTime?           @db.Timestamptz(6)
-  decisionNotes    String              @default("")
-  createdAt        DateTime            @default(now()) @db.Timestamptz(6)
+  reviewedById     String?             @db.Char(36)
+  reviewedAt       DateTime?           @db.DateTime(3)
+  decisionNotes    String              @default("") @db.Text
+  createdAt        DateTime            @default(now()) @db.DateTime(3)
   warranty         Warranty            @relation(fields: [warrantyId], references: [id])
   serviceRequest   ServiceRequest      @relation(fields: [serviceRequestId], references: [id])
 
@@ -1234,11 +1234,11 @@ enum IntervalType {
 
 /// Default maintenance rule, e.g. "AC general service every 3 months".
 model MaintenancePlan {
-  id                  String             @id @default(uuid()) @db.Uuid
-  businessId          String             @db.Uuid
-  name                String
-  equipmentCategoryId String?            @db.Uuid
-  serviceId           String             @db.Uuid
+  id                  String             @id @default(uuid()) @db.Char(36)
+  businessId          String             @db.Char(36)
+  name                String @db.Text
+  equipmentCategoryId String?            @db.Char(36)
+  serviceId           String             @db.Char(36)
   intervalType        IntervalType
   intervalValue       Int
   reminderLeadDays    Int                @default(7)
@@ -1256,11 +1256,11 @@ enum MaintenanceScheduleStatus {
 }
 
 model MaintenanceSchedule {
-  id               String                    @id @default(uuid()) @db.Uuid
-  businessId       String                    @db.Uuid
-  equipmentId      String                    @db.Uuid
-  planId           String?                   @db.Uuid
-  serviceId        String                    @db.Uuid
+  id               String                    @id @default(uuid()) @db.Char(36)
+  businessId       String                    @db.Char(36)
+  equipmentId      String                    @db.Char(36)
+  planId           String?                   @db.Char(36)
+  serviceId        String                    @db.Char(36)
   intervalType     IntervalType
   intervalValue    Int
   reminderLeadDays Int                       @default(7)
@@ -1269,9 +1269,9 @@ model MaintenanceSchedule {
   nextDueOn        DateTime?                 @db.Date
   nextDueMeter     Int?
   status           MaintenanceScheduleStatus @default(ACTIVE)
-  lastRemindedAt   DateTime?                 @db.Timestamptz(6)
-  createdAt        DateTime                  @default(now()) @db.Timestamptz(6)
-  updatedAt        DateTime                  @updatedAt @db.Timestamptz(6)
+  lastRemindedAt   DateTime?                 @db.DateTime(3)
+  createdAt        DateTime                  @default(now()) @db.DateTime(3)
+  updatedAt        DateTime                  @updatedAt @db.DateTime(3)
   equipment        Equipment                 @relation(fields: [equipmentId], references: [id])
   plan             MaintenancePlan?          @relation(fields: [planId], references: [id])
 
@@ -1298,43 +1298,43 @@ enum NotificationStatus {
 }
 
 model NotificationTemplate {
-  id         String              @id @default(uuid()) @db.Uuid
-  businessId String              @db.Uuid
+  id         String              @id @default(uuid()) @db.Char(36)
+  businessId String              @db.Char(36)
   event      String
   channel    NotificationChannel
-  subject    String              @default("")
-  body       String
+  subject    String              @default("") @db.Text
+  body       String @db.Text
   /// Approved WhatsApp template name at the provider, when channel = WHATSAPP
-  providerTemplate String?
+  providerTemplate String? @db.Text
   isActive   Boolean             @default(true)
-  updatedAt  DateTime            @updatedAt @db.Timestamptz(6)
+  updatedAt  DateTime            @updatedAt @db.DateTime(3)
 
   @@unique([businessId, event, channel])
 }
 
 model Notification {
-  id                String              @id @default(uuid()) @db.Uuid
-  businessId        String              @db.Uuid
-  userId            String?             @db.Uuid
-  customerId        String?             @db.Uuid
+  id                String              @id @default(uuid()) @db.Char(36)
+  businessId        String              @db.Char(36)
+  userId            String?             @db.Char(36)
+  customerId        String?             @db.Char(36)
   /// STAFF = workshop inbox, CUSTOMER = a customer
-  audience          String              @default("CUSTOMER")
-  event             String
+  audience          String              @default("CUSTOMER") @db.Text
+  event             String @db.Text
   channel           NotificationChannel
-  recipient         String              @default("")
-  subject           String              @default("")
-  body              String
-  link              String?
+  recipient         String              @default("") @db.Text
+  subject           String              @default("") @db.Text
+  body              String @db.Text
+  link              String? @db.Text
   data              Json?
   status            NotificationStatus  @default(PENDING)
   attempts          Int                 @default(0)
-  lastError         String?
-  providerMessageId String?
-  scheduledAt       DateTime            @default(now()) @db.Timestamptz(6)
-  sentAt            DateTime?           @db.Timestamptz(6)
-  deliveredAt       DateTime?           @db.Timestamptz(6)
-  readAt            DateTime?           @db.Timestamptz(6)
-  createdAt         DateTime            @default(now()) @db.Timestamptz(6)
+  lastError         String? @db.Text
+  providerMessageId String? @db.Text
+  scheduledAt       DateTime            @default(now()) @db.DateTime(3)
+  sentAt            DateTime?           @db.DateTime(3)
+  deliveredAt       DateTime?           @db.DateTime(3)
+  readAt            DateTime?           @db.DateTime(3)
+  createdAt         DateTime            @default(now()) @db.DateTime(3)
   user              User?               @relation(fields: [userId], references: [id])
   customer          Customer?           @relation(fields: [customerId], references: [id])
 
@@ -1343,15 +1343,15 @@ model Notification {
 }
 
 model CustomerFeedback {
-  id          String   @id @default(uuid()) @db.Uuid
-  businessId  String   @db.Uuid
-  jobCardId   String?  @db.Uuid
-  customerId  String   @db.Uuid
+  id          String   @id @default(uuid()) @db.Char(36)
+  businessId  String   @db.Char(36)
+  jobCardId   String?  @db.Char(36)
+  customerId  String   @db.Char(36)
   rating      Int
-  comment     String   @default("")
+  comment     String   @default("") @db.Text
   /// Approved by staff to be shown as a testimonial on the website
   isPublished Boolean  @default(false)
-  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @db.DateTime(3)
   jobCard     JobCard? @relation(fields: [jobCardId], references: [id])
   customer    Customer @relation(fields: [customerId], references: [id])
 
@@ -1359,29 +1359,30 @@ model CustomerFeedback {
 }
 
 model ContactMessage {
-  id         String    @id @default(uuid()) @db.Uuid
-  businessId String    @db.Uuid
-  name       String
-  email      String    @default("")
-  phone      String    @default("")
-  message    String
-  handledAt  DateTime? @db.Timestamptz(6)
-  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+  id         String    @id @default(uuid()) @db.Char(36)
+  businessId String    @db.Char(36)
+  name       String @db.Text
+  email      String    @default("") @db.Text
+  phone      String    @default("") @db.Text
+  message    String @db.Text
+  handledAt  DateTime? @db.DateTime(3)
+  createdAt  DateTime  @default(now()) @db.DateTime(3)
 }
 
 model AuditLog {
-  id         String   @id @default(uuid()) @db.Uuid
-  businessId String?  @db.Uuid
-  userId     String?  @db.Uuid
-  action     String
+  id         String   @id @default(uuid()) @db.Char(36)
+  businessId String?  @db.Char(36)
+  userId     String?  @db.Char(36)
+  action     String @db.Text
   entityType String
   entityId   String?
   before     Json?
   after      Json?
-  ip         String?
-  userAgent  String?
-  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  ip         String? @db.Text
+  userAgent  String? @db.Text
+  createdAt  DateTime @default(now()) @db.DateTime(3)
 
   @@index([businessId, entityType, entityId])
   @@index([businessId, createdAt])
 }
+

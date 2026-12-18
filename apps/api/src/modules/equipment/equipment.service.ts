@@ -130,12 +130,12 @@ export class EquipmentService {
       ...(q.categoryId ? { categoryId: q.categoryId } : {}),
       ...(q.q
         ? { OR: [
-            { code: { contains: q.q, mode: 'insensitive' } },
-            { name: { contains: q.q, mode: 'insensitive' } },
-            { brand: { contains: q.q, mode: 'insensitive' } },
-            { model: { contains: q.q, mode: 'insensitive' } },
-            { serialNumber: { contains: q.q, mode: 'insensitive' } },
-            { customer: { name: { contains: q.q, mode: 'insensitive' } } },
+            { code: { contains: q.q } },
+            { name: { contains: q.q } },
+            { brand: { contains: q.q } },
+            { model: { contains: q.q } },
+            { serialNumber: { contains: q.q } },
+            { customer: { name: { contains: q.q } } },
           ] }
         : {}),
     };

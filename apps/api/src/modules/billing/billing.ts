@@ -114,7 +114,7 @@ export class BillingService {
 
   /** Row lock so concurrent payments, refunds and voids are applied one at a time. */
   private async lock(tx: Tx, businessId: string, id: string) {
-    const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Invoice" WHERE id = ${id}::uuid AND "businessId" = ${businessId}::uuid FOR UPDATE`;
+    const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM \`Invoice\` WHERE id = ${id} AND \`businessId\` = ${businessId} FOR UPDATE`;
     if (!rows.length) throw notFound('Invoice');
     return tx.invoice.findUniqueOrThrow({ where: { id } });
   }
@@ -331,10 +331,10 @@ export class BillingService {
       ...(q.overdue ? { status: 'ISSUED', balance: { gt: 0 }, dueAt: { lt: dateOnly(zonedDateString(new Date(), b.timezone)) } } : {}),
       ...(q.q
         ? { OR: [
-            { number: { contains: q.q, mode: 'insensitive' } },
-            { customer: { name: { contains: q.q, mode: 'insensitive' } } },
+            { number: { contains: q.q } },
+            { customer: { name: { contains: q.q } } },
             { customer: { mobile: { contains: q.q } } },
-            { jobCard: { number: { contains: q.q, mode: 'insensitive' } } },
+            { jobCard: { number: { contains: q.q } } },
           ] }
         : {}),
     };
@@ -374,7 +374,7 @@ export class BillingService {
       ...(q.from || q.to
         ? { receivedAt: { ...(q.from ? { gte: zonedToUtc(q.from, '00:00', b.timezone) } : {}), ...(q.to ? { lt: zonedToUtc(addDays(q.to, 1), '00:00', b.timezone) } : {}) } }
         : {}),
-      ...(q.q ? { OR: [{ receiptNumber: { contains: q.q, mode: 'insensitive' } }, { reference: { contains: q.q, mode: 'insensitive' } }, { invoice: { number: { contains: q.q, mode: 'insensitive' } } }, { invoice: { customer: { name: { contains: q.q, mode: 'insensitive' } } } }] } : {}),
+      ...(q.q ? { OR: [{ receiptNumber: { contains: q.q } }, { reference: { contains: q.q } }, { invoice: { number: { contains: q.q } } }, { invoice: { customer: { name: { contains: q.q } } } }] } : {}),
     };
     const [items, total, sum] = await Promise.all([
       this.prisma.payment.findMany({

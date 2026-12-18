@@ -2,7 +2,7 @@
 
 Multi-service repair & maintenance management platform: public website, customer portal, workshop dashboard and technician portal.
 
-- `apps/api` – NestJS REST API (`/api/v1`), PostgreSQL via Prisma
+- `apps/api` – NestJS REST API (`/api/v1`), MariaDB/MySQL via Prisma
 - `apps/web` – Next.js web app (all four interfaces)
 - `packages/shared` – validation schemas, status machines, money calculations shared by both
 - `docs/` – architecture, assumptions, progress (more guides added per stage)
@@ -21,4 +21,4 @@ pnpm start                                      # API on :4000
 cd ../web && pnpm build && pnpm start           # web on :3000 (proxies /api/v1 to the API)
 ```
 
-Tests: `pnpm --filter @ctf/shared test`, `pnpm --filter @ctf/api test` (needs a Postgres test DB), `cd apps/web && npx playwright test` (needs both servers running).
+Tests: `pnpm --filter @ctf/shared test`, `pnpm --filter @ctf/api test` (needs a MariaDB test DB, see apps/api/test/global-setup.ts), `cd apps/web && npx playwright test` (needs both servers running).

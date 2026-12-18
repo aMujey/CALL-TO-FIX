@@ -333,11 +333,11 @@ export class JobCardsService {
       ...(q.customerId && user.kind === 'STAFF' ? { customerId: q.customerId } : {}),
       ...(q.q
         ? { OR: [
-            { number: { contains: q.q, mode: 'insensitive' } },
-            { customer: { name: { contains: q.q, mode: 'insensitive' } } },
+            { number: { contains: q.q } },
+            { customer: { name: { contains: q.q } } },
             { customer: { mobile: { contains: q.q } } },
-            { equipment: { serialNumber: { contains: q.q, mode: 'insensitive' } } },
-            { equipment: { code: { contains: q.q, mode: 'insensitive' } } },
+            { equipment: { serialNumber: { contains: q.q } } },
+            { equipment: { code: { contains: q.q } } },
           ] }
         : {}),
     };

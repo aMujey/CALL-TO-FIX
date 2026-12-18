@@ -66,11 +66,11 @@ export class CustomersService {
       businessId: user.businessId,
       ...(q.q
         ? { OR: [
-            { name: { contains: q.q, mode: 'insensitive' } },
-            { code: { contains: q.q, mode: 'insensitive' } },
+            { name: { contains: q.q } },
+            { code: { contains: q.q } },
             { mobile: { contains: q.q.replace(/\s/g, '') } },
-            { email: { contains: q.q, mode: 'insensitive' } },
-            { companyName: { contains: q.q, mode: 'insensitive' } },
+            { email: { contains: q.q } },
+            { companyName: { contains: q.q } },
           ] }
         : {}),
     };

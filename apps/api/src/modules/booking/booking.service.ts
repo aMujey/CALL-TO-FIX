@@ -35,9 +35,9 @@ const overlaps = (a: Interval, b: Interval) => a.start < b.end && b.start < a.en
  * skills/availability/time off, service duration, existing appointments,
  * on-site travel buffers and maximum daily workload.
  *
- * `reserve` re-validates inside a transaction holding a per-business advisory
- * lock, and the database exclusion constraint is a final guarantee against
- * double booking.
+ * `reserve` re-validates inside a transaction that first locks the business row
+ * (SELECT ... FOR UPDATE), so two bookings for the same business can never
+ * pass the slot check at the same time. Every appointment write goes through it.
  */
 @Injectable()
 export class BookingService {
@@ -52,7 +52,7 @@ export class BookingService {
       include: { skills: true, category: true },
     });
     if (!service) throw notFound('Service');
-    if (!service.serviceMethods.includes(method)) throw badRequest('This service is not offered with the selected service method');
+    if (!(service.serviceMethods as ServiceMethod[]).includes(method)) throw badRequest('This service is not offered with the selected service method');
     const biz = await tx.business.findUniqueOrThrow({ where: { id: businessId } });
     const settings = await tx.setting.findMany({ where: { businessId, key: { startsWith: 'booking.' } } });
     const s = (k: string, d: number) => Number((settings.find((x) => x.key === k)?.value as number | undefined) ?? d);
@@ -175,7 +175,8 @@ export class BookingService {
     args: { serviceId: string; serviceMethod: ServiceMethod; island?: string; start: Date; technicianId?: string; ignoreHours?: boolean; ignoreAppointmentId?: string },
     now = new Date(),
   ) {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'booking:' + businessId}))`;
+    // Serialise bookings per business: the slot check below then sees every committed booking.
+    await tx.$queryRaw`SELECT id FROM \`Business\` WHERE id = ${businessId} FOR UPDATE`;
     const ctx = await this.loadContext(businessId, args.serviceId, args.serviceMethod, args.island, tx);
     const { service, tz } = ctx;
     const start = args.start.getTime();

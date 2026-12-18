@@ -20,8 +20,14 @@ const env = { ...process.env, NODE_ENV: 'production' };
 const site = (env.PUBLIC_WEB_URL || '').replace(/\/$/, '');
 env.WEB_ORIGINS = env.WEB_ORIGINS || site;
 env.COOKIE_SECURE = env.COOKIE_SECURE || 'true';
-// Shared hosts often block outbound port 5432; reach Neon over WebSockets (port 443) instead.
-if (!env.DB_WEBSOCKET && /\.neon\.tech([:/]|$)/.test(env.DATABASE_URL || '')) env.DB_WEBSOCKET = 'true';
+// The database can be given as DB_NAME / DB_USER / DB_PASSWORD (easier in the panel: no URL encoding)
+// instead of DATABASE_URL (they win if both are set). On the hosting server MariaDB is reached through its local socket.
+if (env.DB_NAME && env.DB_USER) {
+  const sock = env.DB_SOCKET || ['/var/lib/mysql/mysql.sock', '/run/mysqld/mysqld.sock'].find((p) => fs.existsSync(p));
+  const host = env.DB_HOST || 'localhost';
+  const auth = `${encodeURIComponent(env.DB_USER)}:${encodeURIComponent(env.DB_PASSWORD || '')}`;
+  env.DATABASE_URL = `mysql://${auth}@${host}:${env.DB_PORT || 3306}/${encodeURIComponent(env.DB_NAME)}` + (sock && host === 'localhost' ? `?socket=${encodeURIComponent(sock)}` : '');
+}
 env.STORAGE_LOCAL_DIR = env.STORAGE_LOCAL_DIR || path.join(ROOT, '..', 'uploads');
 
 function log(msg) {
@@ -55,7 +61,7 @@ process.on('SIGINT', stop);
 process.on('exit', () => { if (api) api.kill(); });
 
 try {
-  if (!env.DATABASE_URL || !env.JWT_SECRET) throw new Error('Set DATABASE_URL and JWT_SECRET in the Node.js app environment variables');
+  if (!env.DATABASE_URL || !env.JWT_SECRET) throw new Error('Set DB_NAME, DB_USER, DB_PASSWORD and JWT_SECRET in the Node.js app environment variables');
   prepareDatabase();
   startApi();
   log(`API starting on 127.0.0.1:${API_PORT}`);
@@ -65,5 +71,7 @@ try {
 
 // Web app (Next.js standalone server). Passenger takes over its listen() call.
 process.env.NODE_ENV = 'production';
+// Public pages fetch the API from the server side at request time.
+process.env.API_INTERNAL_URL = process.env.API_INTERNAL_URL || `http://127.0.0.1:${API_PORT}`;
 process.chdir(WEB_DIR);
 require(path.join(WEB_DIR, 'server.js'));

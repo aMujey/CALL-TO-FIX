@@ -117,11 +117,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (code === 'P2025') {
       return res.status(404).json({ statusCode: 404, message: 'Record not found' });
     }
-    // Postgres exclusion / check constraint violations
+    // Database CHECK constraint violations
     const msg = String((exception as Error)?.message ?? '');
-    if (msg.includes('appointment_no_overlap') || code === '23P01') {
-      return res.status(409).json({ statusCode: 409, message: 'That time slot has just been taken. Please choose another.' });
-    }
     if (msg.includes('inventory_stock_non_negative')) {
       return res.status(409).json({ statusCode: 409, message: 'Not enough stock available' });
     }

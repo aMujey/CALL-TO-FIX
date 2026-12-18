@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { canTransition, SERVICE_REQUEST_TRANSITIONS, type ServiceRequestInput, type ServiceRequestStatus as SRS } from '@ctf/shared';
-import type { Prisma, Priority, RequestSource } from '../../generated/prisma/client.js';
+import type { Prisma, Priority, RequestSource, ServiceMethod } from '../../generated/prisma/client.js';
 import { badRequest, conflict, forbidden, notFound, paged, skipTake, validationError } from '../../common/http.js';
 import type { RequestUser } from '../../common/request-user.js';
 import { dateOnly, formatZoned, zonedDateString } from '../../common/time.js';
@@ -61,8 +61,9 @@ export class ServiceRequestsService {
     if (service.category.equipmentCategoryId && service.category.equipmentCategoryId !== equipment.categoryId) {
       throw validationError({ serviceId: `This service is not available for ${equipment.category.name}` });
     }
-    if (!service.serviceMethods.includes(input.serviceMethod)) {
-      throw validationError({ serviceMethod: `Available methods: ${service.serviceMethods.map((m) => METHOD_LABEL[m]).join(', ')}` });
+    const methods = service.serviceMethods as ServiceMethod[];
+    if (!methods.includes(input.serviceMethod)) {
+      throw validationError({ serviceMethod: `Available methods: ${methods.map((m) => METHOD_LABEL[m]).join(', ')}` });
     }
     if (input.serviceMethod !== 'WORKSHOP' && !input.serviceLocation) {
       throw validationError({ serviceLocation: 'Enter the address where we should come' });
@@ -163,10 +164,10 @@ export class ServiceRequestsService {
       ...(q.equipmentId ? { equipmentId: q.equipmentId } : {}),
       ...(q.q
         ? { OR: [
-            { number: { contains: q.q, mode: 'insensitive' } },
-            { customer: { name: { contains: q.q, mode: 'insensitive' } } },
+            { number: { contains: q.q } },
+            { customer: { name: { contains: q.q } } },
             { customer: { mobile: { contains: q.q } } },
-            { problemDescription: { contains: q.q, mode: 'insensitive' } },
+            { problemDescription: { contains: q.q } },
           ] }
         : {}),
     };

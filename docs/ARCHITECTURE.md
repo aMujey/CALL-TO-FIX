@@ -8,8 +8,8 @@ Status: Stage 1 output (requirements analysis). Last updated 2026-12-09.
 |---|---|---|
 | Language | TypeScript everywhere | One language for web, API and future React Native app; types shared end to end. Easiest skill set to hire for. |
 | Backend | **NestJS 12** (Node.js 22, Express adapter) | Opinionated module structure (one module per business area), dependency injection, guards for auth/permissions, scheduler, mature and widely known. API-first: web and future mobile apps consume the same REST API, so no business logic is duplicated. |
-| Database | **PostgreSQL 16** | Reliable relational DB, transactions, row locks and exclusion constraints (used to make double booking physically impossible), JSONB for admin-defined custom fields. Cheap to host (managed or self-hosted). |
-| ORM / migrations | **Prisma 7** | Typed queries, versioned SQL migrations (`prisma migrate`), never hand-edit production schema. Raw SQL is used where Postgres features matter (exclusion constraint, sequences). |
+| Database | **MariaDB 10.11 / MySQL 8** | Switched from PostgreSQL on 2026-12-18 so the app runs entirely on the owner's shared hosting (which offers only MariaDB and blocks outgoing connections from apps). Transactions, row locks (`SELECT ... FOR UPDATE`), CHECK constraints, JSON columns for custom fields. |
+| ORM / migrations | **Prisma 7** | Typed queries, versioned SQL migrations (`prisma migrate`), never hand-edit production schema. Raw SQL is used for atomic stock updates, number sequences and row locks. |
 | Validation | **Zod 4** schemas in `packages/shared` | The same schema validates the web form and the API request. Server-side validation is always authoritative. |
 | Frontend | **Next.js 16** (App Router, React 19) | Server rendering for the public website (SEO, fast first load), client components for portals. |
 | UI | Tailwind CSS 4 + own component library (`components/ui`), lucide icons | A small, consistent design system; not an admin template. |
@@ -20,7 +20,7 @@ Status: Stage 1 output (requirements analysis). Last updated 2026-12-09.
 | Notifications | Notification engine with templates + outbox table + scheduled dispatcher. Channels: in-app, email (SMTP via Nodemailer), WhatsApp (official **WhatsApp Business Cloud API** by Meta), push (interface ready, disabled). | Delivery status and timestamps stored per message. No unofficial WhatsApp automation. |
 | Jobs | `@nestjs/schedule` cron (maintenance due, warranty expiry, notification dispatch). | No Redis needed for a single workshop; can move to a queue later. |
 | Security | Helmet, CORS allow-list, rate limiting (`@nestjs/throttler`), Origin check for cookie-authenticated writes (CSRF), RBAC guard on every endpoint, row-level ownership checks, audit log. | Part 21. |
-| Testing | Vitest (unit + API integration against a real Postgres test DB), Supertest, Playwright (end-to-end + responsive viewports). | Part 25 Stage 7. |
+| Testing | Vitest (unit + API integration against a real MariaDB test DB), Supertest, Playwright (end-to-end + responsive viewports). | Part 25 Stage 7. |
 | Deployment | Docker images + `docker-compose` (api, web, postgres, backups) on one VPS (e.g. Singapore region, ~US$12–25/month), or split managed services later. | Lowest cost for one workshop; scales out without code changes. |
 
 ## 2. System architecture
@@ -52,7 +52,7 @@ flowchart LR
     CRON[Scheduler]
     DOCS[PDF / Excel / QR]
   end
-  API --> DB[(PostgreSQL)]
+  API --> DB[(MariaDB)]
   API --> FS[(File storage: disk / S3)]
   NOTIF --> SMTP[Email SMTP]
   NOTIF --> WA[WhatsApp Cloud API]
@@ -152,7 +152,7 @@ Follows Part 25 exactly. Each stage ends with tests passing and `docs/PROGRESS.m
 
 | Risk | Mitigation |
 |---|---|
-| Double booking under concurrent requests | Re-validate slot inside a transaction + Postgres exclusion constraint on (technician, time range). Tested with parallel requests. |
+| Double booking under concurrent requests | Re-validate the slot inside a transaction that first locks the business row (`SELECT ... FOR UPDATE`, READ COMMITTED), so bookings are checked one at a time. Tested with parallel requests. |
 | Data leaking between customers/technicians | Ownership checks in services (not only hidden buttons); automated permission tests per role. |
 | Financial errors | Integer money, backend-only calculation, invoices never deleted (void + credit/refund records with audit). Unit tests for totals, discounts, tax, partial payments. |
 | WhatsApp approval lead time | Meta Business verification and template approval can take days. The engine works with email/in-app first; WhatsApp switches on when credentials are added. |

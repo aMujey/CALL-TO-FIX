@@ -115,10 +115,10 @@ export class InventoryService {
       ...(q.lowStock ? { minimumStock: { gt: 0 }, currentStock: { lte: this.prisma.inventoryItem.fields.minimumStock } } : {}),
       ...(q.q
         ? { OR: [
-            { sku: { contains: q.q, mode: 'insensitive' } },
-            { description: { contains: q.q, mode: 'insensitive' } },
-            { brand: { contains: q.q, mode: 'insensitive' } },
-            { compatibleEquipment: { contains: q.q, mode: 'insensitive' } },
+            { sku: { contains: q.q } },
+            { description: { contains: q.q } },
+            { brand: { contains: q.q } },
+            { compatibleEquipment: { contains: q.q } },
           ] }
         : {}),
     };
@@ -210,7 +210,7 @@ export class InventoryService {
       businessId: user.businessId,
       ...(q.status ? { status: { in: q.status.split(',') as never } } : {}),
       ...(q.supplierId ? { supplierId: q.supplierId } : {}),
-      ...(q.q ? { OR: [{ number: { contains: q.q, mode: 'insensitive' } }, { supplierRef: { contains: q.q, mode: 'insensitive' } }, { supplier: { name: { contains: q.q, mode: 'insensitive' } } }] } : {}),
+      ...(q.q ? { OR: [{ number: { contains: q.q } }, { supplierRef: { contains: q.q } }, { supplier: { name: { contains: q.q } } }] } : {}),
     };
     const [items, total] = await Promise.all([
       this.prisma.purchase.findMany({ where, include: { supplier: { select: { id: true, name: true } }, _count: { select: { items: true } } }, orderBy: { orderedAt: 'desc' }, ...skipTake(q.page, q.pageSize) }),
@@ -246,7 +246,7 @@ export class InventoryService {
   async receive(user: RequestUser, id: string, input: z.infer<typeof receiveSchema>) {
     await this.prisma.$transaction(async (tx) => {
       // Lock the purchase so two people receiving at once cannot both over-receive.
-      const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Purchase" WHERE id = ${id}::uuid AND "businessId" = ${user.businessId}::uuid FOR UPDATE`;
+      const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM \`Purchase\` WHERE id = ${id} AND \`businessId\` = ${user.businessId} FOR UPDATE`;
       if (!locked.length) throw notFound('Purchase');
       const p = await tx.purchase.findUniqueOrThrow({ where: { id }, include: { items: true } });
       if (!['ORDERED', 'PARTIALLY_RECEIVED'].includes(p.status)) throw conflict(`This purchase is ${p.status.toLowerCase().replace('_', ' ')}`);

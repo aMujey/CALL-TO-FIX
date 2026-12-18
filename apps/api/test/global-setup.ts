@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 
-export const TEST_DB = process.env.TEST_DATABASE_URL ?? 'postgresql://postgres@localhost:5432/calltofix_test';
+export const TEST_DB = process.env.TEST_DATABASE_URL ?? 'mysql://ctf:ctfdev@127.0.0.1:3306/ctf_test';
 
 /** Rebuild the test database from migrations once per run. */
 export default function setup() {

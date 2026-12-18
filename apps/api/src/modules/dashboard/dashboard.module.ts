@@ -45,7 +45,7 @@ export class DashboardService {
       this.prisma.invoice.aggregate({ where: { businessId, status: 'ISSUED', paymentStatus: { in: ['UNPAID', 'PARTIALLY_PAID'] } }, _sum: { balance: true }, _count: { _all: true } }),
       this.prisma.payment.aggregate({ where: { businessId, status: 'VALID', receivedAt: { gte: dayStart, lt: dayEnd } }, _sum: { amount: true } }),
       this.prisma.payment.aggregate({ where: { businessId, status: 'VALID', receivedAt: { gte: monthStart } }, _sum: { amount: true } }),
-      this.prisma.$queryRaw<{ count: bigint }[]>`SELECT count(*)::bigint AS count FROM "InventoryItem" WHERE "businessId" = ${businessId}::uuid AND "isActive" AND "currentStock" <= "minimumStock" AND "minimumStock" > 0`,
+      this.prisma.$queryRaw<{ count: bigint }[]>`SELECT COUNT(*) AS count FROM \`InventoryItem\` WHERE \`businessId\` = ${businessId} AND \`isActive\` AND \`currentStock\` <= \`minimumStock\` AND \`minimumStock\` > 0`,
       this.prisma.technician.findMany({
         where: { businessId, isActive: true },
         select: { id: true, displayName: true, color: true, _count: { select: { assignments: { where: { removedAt: null, jobCard: { status: { in: OPEN_JOBS } } } } } } },

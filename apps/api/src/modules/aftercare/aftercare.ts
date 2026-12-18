@@ -161,7 +161,7 @@ export class AftercareService implements OnModuleInit {
       ...(q.status ? { status: q.status } : {}),
       ...(q.equipmentId ? { equipmentId: q.equipmentId } : {}),
       ...(q.expiringWithinDays != null ? { status: 'ACTIVE', endsOn: { gte: dateOnly(today), lte: dateOnly(addDays(today, q.expiringWithinDays)) } } : {}),
-      ...(q.q ? { OR: [{ jobCard: { number: { contains: q.q, mode: 'insensitive' } } }, { customer: { name: { contains: q.q, mode: 'insensitive' } } }, { equipment: { serialNumber: { contains: q.q, mode: 'insensitive' } } }, { coveredComponents: { contains: q.q, mode: 'insensitive' } }] } : {}),
+      ...(q.q ? { OR: [{ jobCard: { number: { contains: q.q } } }, { customer: { name: { contains: q.q } } }, { equipment: { serialNumber: { contains: q.q } } }, { coveredComponents: { contains: q.q } }] } : {}),
     };
     const [items, total] = await Promise.all([
       this.prisma.warranty.findMany({
@@ -275,7 +275,7 @@ export class AftercareService implements OnModuleInit {
       ...(q.equipmentId ? { equipmentId: q.equipmentId } : {}),
       ...(q.dueWithinDays != null ? { status: 'ACTIVE', nextDueOn: { lte: dateOnly(addDays(today, q.dueWithinDays)) } } : {}),
       ...(q.overdue ? { status: 'ACTIVE', nextDueOn: { lt: dateOnly(today) } } : {}),
-      ...(q.q && user.kind === 'STAFF' ? { OR: [{ equipment: { customer: { name: { contains: q.q, mode: 'insensitive' } } } }, { equipment: { serialNumber: { contains: q.q, mode: 'insensitive' } } }, { equipment: { code: { contains: q.q, mode: 'insensitive' } } }] } : {}),
+      ...(q.q && user.kind === 'STAFF' ? { OR: [{ equipment: { customer: { name: { contains: q.q } } } }, { equipment: { serialNumber: { contains: q.q } } }, { equipment: { code: { contains: q.q } } }] } : {}),
     };
     const [items, total] = await Promise.all([
       this.prisma.maintenanceSchedule.findMany({
